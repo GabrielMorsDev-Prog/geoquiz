@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoQuiz Brasil</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════
+   TOKENS
+══════════════════════════════════════ */
+:root {
+  --azul:    #0a1f5c;
+  --azul2:   #1a3a8f;
+  --verde:   #00a651;
+  --amarelo: #f5c518;
+  --bg:      #f9f8f4;
+  --card:    #ffffff;
+  --texto:   #1a1a2e;
+  --sub:     #6b7280;
+  --borda:   rgba(10,31,92,0.1);
+  --suave:   rgba(10,31,92,0.07);
+  --fs: 1rem;
+}
+[data-theme="dark"] {
+  --bg:    #0f172a;
+  --card:  #1e293b;
+  --texto: #e2e8f0;
+  --sub:   #94a3b8;
+  --borda: rgba(255,255,255,0.1);
+  --suave: rgba(255,255,255,0.06);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; font-family: 'DM Sans', sans-serif;
+  background: var(--bg); color: var(--texto);
+  overflow-x: hidden; font-size: var(--fs);
+  transition: background .3s, color .3s;
+}
+
+/* ══════════════════════════════════════
+   TELAS
+══════════════════════════════════════ */
+.tela { display: none; min-height: 100vh; animation: fadeSlide .38s ease both; }
+.tela.ativa { display: flex; flex-direction: column; }
+@keyframes fadeSlide { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+
+/* ══════════════════════════════════════
+   TELA 1 — INÍCIO
+══════════════════════════════════════ */
+#tela-inicio {
+  background: var(--azul);
+  align-items: center; justify-content: center;
+  text-align: center; padding: 40px 24px;
+  position: relative; overflow: hidden;
+}
+#tela-inicio::before {
+  content:''; position:absolute; width:600px; height:600px; border-radius:50%;
+  background:radial-gradient(circle,rgba(245,197,24,.12) 0%,transparent 70%);
+  top:-150px; left:-150px; pointer-events:none;
+}
+#tela-inicio::after {
+  content:''; position:absolute; width:500px; height:500px; border-radius:50%;
+  background:radial-gradient(circle,rgba(0,166,81,.12) 0%,transparent 70%);
+  bottom:-100px; right:-100px; pointer-events:none;
+}
+.inicio-badge {
+  display:inline-flex; align-items:center; gap:8px;
+  background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2);
+  border-radius:30px; padding:6px 18px;
+  font-size:.75rem; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+  color:var(--amarelo); margin-bottom:28px; position:relative; z-index:1;
+}
+.inicio-titulo {
+  font-family:'Fraunces',serif; font-size:clamp(3rem,10vw,5.5rem);
+  font-weight:900; color:#fff; line-height:.95;
+  margin-bottom:10px; position:relative; z-index:1;
+}
+.inicio-titulo span { color:var(--amarelo); }
+.inicio-sub { color:rgba(255,255,255,.6); font-size:1.05rem; margin-bottom:36px; max-width:360px; position:relative; z-index:1; }
+.inicio-form {
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12);
+  border-radius:20px; padding:28px 24px; width:100%; max-width:400px;
+  backdrop-filter:blur(10px); margin-bottom:14px; position:relative; z-index:1;
+}
+.form-label { display:block; font-size:.72rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,255,255,.5); margin-bottom:10px; text-align:left; }
+.form-input {
+  width:100%; padding:14px 18px; border-radius:12px;
+  border:2px solid rgba(255,255,255,.15); background:rgba(255,255,255,.08); color:#fff;
+  font-family:'DM Sans',sans-serif; font-size:1rem; font-weight:600;
+  outline:none; transition:border-color .2s; margin-bottom:20px;
+}
+.form-input::placeholder { color:rgba(255,255,255,.3); }
+.form-input:focus { border-color:var(--amarelo); }
+.modos-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.modo-card {
+  padding:13px 10px; border-radius:12px;
+  border:2px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04);
+  color:rgba(255,255,255,.6); font-size:.82rem; font-weight:600;
+  cursor:pointer; transition:all .2s; text-align:center; line-height:1.3;
+}
+.modo-card .mc-icon { font-size:1.4rem; display:block; margin-bottom:4px; }
+.modo-card.selecionado { background:var(--amarelo); border-color:var(--amarelo); color:var(--azul); }
+.modo-card:not(.selecionado):hover { border-color:rgba(255,255,255,.35); background:rgba(255,255,255,.09); color:#fff; }
+
+.btn-primario {
+  display:inline-flex; align-items:center; justify-content:center; gap:10px;
+  width:100%; max-width:400px; padding:17px; border-radius:14px; border:none;
+  background:var(--verde); color:#fff; font-family:'DM Sans',sans-serif;
+  font-size:1.05rem; font-weight:700; cursor:pointer; transition:all .2s;
+  box-shadow:0 8px 24px rgba(0,166,81,.35); position:relative; z-index:1;
+}
+.btn-primario:hover { transform:translateY(-3px); box-shadow:0 14px 32px rgba(0,166,81,.45); }
+.btn-sec { background:transparent; border:2px solid rgba(255,255,255,.2); color:rgba(255,255,255,.7); box-shadow:none; margin-top:10px; }
+.btn-sec:hover { background:rgba(255,255,255,.06); box-shadow:none; border-color:rgba(255,255,255,.4); color:#fff; }
+
+/* Config bar no início */
+.config-bar {
+  display:flex; gap:10px; align-items:center; justify-content:center;
+  margin-bottom:20px; position:relative; z-index:1; flex-wrap:wrap;
+}
+.cfg-btn {
+  display:flex; align-items:center; gap:6px;
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15);
+  border-radius:30px; padding:7px 16px; color:rgba(255,255,255,.7);
+  font-family:'DM Sans',sans-serif; font-size:.82rem; font-weight:600;
+  cursor:pointer; transition:all .2s;
+}
+.cfg-btn:hover { background:rgba(255,255,255,.14); color:#fff; }
+.cfg-btn.ativo { background:var(--amarelo); border-color:var(--amarelo); color:var(--azul); }
+
+/* ══════════════════════════════════════
+   TELA 2 — JOGO
+══════════════════════════════════════ */
+#tela-jogo { background:var(--bg); }
+.jogo-header {
+  background:var(--azul); padding:14px 20px;
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+}
+.jogo-logo { font-family:'Fraunces',serif; font-size:1.1rem; font-weight:900; color:#fff; flex-shrink:0; }
+.jogo-logo span { color:var(--amarelo); }
+.jogo-stats { display:flex; gap:7px; align-items:center; flex-wrap:wrap; }
+.stat-pill {
+  display:flex; align-items:center; gap:5px;
+  background:rgba(255,255,255,.1); border-radius:20px; padding:5px 13px;
+  font-size:.78rem; font-weight:700; color:#fff;
+}
+.stat-pill .sp-v { color:var(--amarelo); font-size:.95rem; }
+.cronometro-total { display:flex; align-items:center; gap:5px; background:rgba(255,255,255,.1); border-radius:20px; padding:5px 13px; font-size:.78rem; font-weight:700; color:#fff; }
+.cronometro-total .sp-v { color:#a8d8ff; font-size:.95rem; font-variant-numeric:tabular-nums; }
+.combo-pill {
+  display:none; align-items:center; gap:5px;
+  background:linear-gradient(135deg,#ff6f00,#ffca28);
+  border-radius:20px; padding:5px 13px;
+  font-size:.78rem; font-weight:800; color:#fff;
+  animation:comboPulse .4s ease;
+}
+.combo-pill.visivel { display:flex; }
+@keyframes comboPulse { 0%{transform:scale(.8)} 60%{transform:scale(1.1)} 100%{transform:scale(1)} }
+
+.prog-wrapper { background:var(--azul2); height:6px; }
+.prog-fill { height:100%; background:linear-gradient(90deg,var(--verde),var(--amarelo)); transition:width .5s cubic-bezier(.4,0,.2,1); }
+
+.jogo-body {
+  flex:1; display:flex; flex-direction:column; align-items:center;
+  padding:22px 20px 32px; max-width:620px; width:100%; margin:0 auto;
+}
+.questao-pill {
+  display:inline-flex; align-items:center; gap:6px;
+  background:var(--suave); border-radius:30px; padding:5px 16px;
+  font-size:.72rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+  color:var(--azul); opacity:.7; margin-bottom:16px; align-self:flex-start;
+}
+
+/* Timer questão */
+.timer-questao-wrap { width:100%; display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+.timer-questao-label { font-size:.7rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--sub); white-space:nowrap; flex-shrink:0; }
+.timer-bar-bg { flex:1; height:8px; background:var(--suave); border-radius:10px; overflow:hidden; }
+.timer-bar-fill { height:100%; border-radius:10px; background:linear-gradient(90deg,var(--verde),var(--amarelo)); transition:width .9s linear, background .3s; }
+.timer-bar-fill.urgente { background:linear-gradient(90deg,#e53935,#ff7043); }
+.timer-num { font-family:'Fraunces',serif; font-size:1.1rem; font-weight:900; color:var(--texto); min-width:24px; text-align:right; flex-shrink:0; transition:color .3s; }
+.timer-num.urgente { color:#e53935; animation:pisca .5s ease infinite; }
+@keyframes pisca { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+/* Card estado */
+.estado-card {
+  width:100%; background:var(--azul); border-radius:22px;
+  padding:24px 22px 20px; margin-bottom:16px; position:relative; overflow:hidden;
+  box-shadow:0 12px 40px rgba(10,31,92,.2);
+}
+.estado-card::before { content:'🇧🇷'; position:absolute; font-size:7rem; right:-16px; top:-10px; opacity:.07; pointer-events:none; filter:grayscale(1); }
+.ec-tipo { display:inline-flex; align-items:center; gap:6px; background:rgba(255,255,255,.1); border-radius:8px; padding:4px 12px; font-size:.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--amarelo); margin-bottom:12px; }
+.ec-nome { font-family:'Fraunces',serif; font-size:clamp(1.8rem,6vw,2.6rem); font-weight:900; color:#fff; line-height:1; margin-bottom:8px; }
+.ec-perg { color:rgba(255,255,255,.7); font-size:.92rem; font-weight:500; line-height:1.4; }
+
+/* Opções */
+.opcoes-lista { width:100%; display:flex; flex-direction:column; gap:9px; margin-bottom:14px; }
+.opcao-btn {
+  width:100%; padding:14px 18px; border-radius:14px;
+  border:2px solid var(--borda); background:var(--card); color:var(--texto);
+  font-family:'DM Sans',sans-serif; font-size:.97rem; font-weight:600;
+  cursor:pointer; text-align:left; display:flex; align-items:center; gap:13px;
+  transition:all .18s; box-shadow:0 2px 8px rgba(10,31,92,.05);
+}
+.ob-letra {
+  width:30px; height:30px; border-radius:8px; background:var(--suave);
+  display:flex; align-items:center; justify-content:center;
+  font-size:.78rem; font-weight:800; color:var(--azul); flex-shrink:0; transition:all .18s;
+}
+.opcao-btn:not(:disabled):hover { border-color:var(--azul2); box-shadow:0 4px 18px rgba(10,31,92,.12); transform:translateX(4px); }
+.opcao-btn:not(:disabled):hover .ob-letra { background:var(--azul); color:var(--amarelo); }
+.opcao-btn.certa { border-color:var(--verde); background:#f0fdf5; animation:certaAnim .4s ease; }
+.opcao-btn.certa .ob-letra { background:var(--verde); color:#fff; }
+.opcao-btn.errada { border-color:#e53935; background:#fff5f5; animation:erradaAnim .4s ease; }
+.opcao-btn.errada .ob-letra { background:#e53935; color:#fff; }
+.opcao-btn.revelar { border-color:var(--verde); background:#f0fdf5; }
+.opcao-btn.revelar .ob-letra { background:var(--verde); color:#fff; }
+.opcao-btn:disabled { cursor:default; }
+[data-theme="dark"] .opcao-btn.certa { background:rgba(0,166,81,.15); }
+[data-theme="dark"] .opcao-btn.errada { background:rgba(229,57,53,.15); }
+[data-theme="dark"] .opcao-btn.revelar { background:rgba(0,166,81,.15); }
+@keyframes certaAnim { 0%{transform:scale(1)} 40%{transform:scale(1.03)} 100%{transform:scale(1)} }
+@keyframes erradaAnim { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+
+/* Feedback */
+.feedback-area { width:100%; padding:13px 16px; border-radius:12px; font-weight:600; font-size:.9rem; margin-bottom:12px; display:none; align-items:flex-start; gap:10px; animation:fadeSlide .25s ease; }
+.feedback-area.certa  { display:flex; background:#f0fdf5; color:#166534; border-left:4px solid var(--verde); }
+.feedback-area.errada { display:flex; background:#fff5f5; color:#991b1b; border-left:4px solid #e53935; }
+[data-theme="dark"] .feedback-area.certa  { background:rgba(0,166,81,.15); color:#86efac; }
+[data-theme="dark"] .feedback-area.errada { background:rgba(229,57,53,.15); color:#fca5a5; }
+.fb-icon { font-size:1.3rem; flex-shrink:0; margin-top:1px; }
+.fb-conteudo { display:flex; flex-direction:column; gap:4px; }
+.fb-txt-principal { font-weight:700; }
+.fb-curiosidade { font-size:.82rem; font-weight:500; opacity:.85; line-height:1.4; margin-top:2px; }
+
+/* Mini mapa */
+.mini-mapa-wrap {
+  width:100%; background:var(--card); border:2px solid var(--borda);
+  border-radius:16px; padding:14px 16px; margin-bottom:12px;
+  display:none; align-items:center; gap:14px;
+  animation:fadeSlide .3s ease;
+}
+.mini-mapa-wrap.visivel { display:flex; }
+.mini-mapa-svg { flex-shrink:0; }
+.mini-mapa-info h4 { font-size:.85rem; font-weight:800; color:var(--texto); margin-bottom:4px; }
+.mini-mapa-info p  { font-size:.78rem; color:var(--sub); line-height:1.5; }
+.mini-mapa-info p strong { color:var(--texto); }
+
+/* Btn próxima */
+.btn-proxima {
+  width:100%; padding:14px; border-radius:14px; border:none;
+  background:var(--azul); color:var(--amarelo);
+  font-family:'DM Sans',sans-serif; font-size:1rem; font-weight:700;
+  cursor:pointer; display:none; transition:all .2s;
+  box-shadow:0 6px 20px rgba(10,31,92,.25);
+}
+.btn-proxima:hover { background:var(--azul2); transform:translateY(-2px); }
+
+/* Toast combo / conquista */
+.toast {
+  position:fixed; top:80px; left:50%; transform:translateX(-50%) translateY(-20px);
+  background:#1e293b; color:#fff; border-radius:14px; padding:12px 20px;
+  font-size:.9rem; font-weight:700; display:flex; align-items:center; gap:10px;
+  box-shadow:0 8px 30px rgba(0,0,0,.3); opacity:0; pointer-events:none;
+  transition:all .3s; z-index:999; white-space:nowrap;
+}
+.toast.visivel { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* ══════════════════════════════════════
+   TELA 3 — RESULTADO
+══════════════════════════════════════ */
+#tela-resultado { background:var(--azul); align-items:center; justify-content:flex-start; overflow-y:auto; }
+.result-hero {
+  width:100%; background:linear-gradient(170deg,var(--azul) 0%,#0d2970 100%);
+  padding:44px 24px 32px; text-align:center; position:relative; overflow:hidden;
+}
+.result-hero::after { content:''; position:absolute; width:400px; height:400px; border-radius:50%; background:radial-gradient(circle,rgba(245,197,24,.1) 0%,transparent 70%); top:-100px; right:-100px; pointer-events:none; }
+.result-trofeu { font-size:4.5rem; margin-bottom:8px; animation:bounce .9s ease infinite; }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+.result-titulo { font-family:'Fraunces',serif; font-size:clamp(1.8rem,6vw,2.6rem); font-weight:900; color:#fff; margin-bottom:4px; }
+.result-jogador { color:var(--amarelo); font-size:1rem; font-weight:700; margin-bottom:20px; }
+.result-score { font-family:'Fraunces',serif; font-size:clamp(3.5rem,12vw,5.5rem); font-weight:900; color:var(--amarelo); line-height:1; display:block; }
+.result-score-label { color:rgba(255,255,255,.5); font-size:.78rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-top:4px; display:block; }
+.result-estrelas { font-size:2rem; letter-spacing:6px; margin:14px 0 0; }
+
+.result-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:20px; width:100%; max-width:500px; margin:0 auto; }
+.rs-card { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:14px 10px; text-align:center; }
+.rs-val { font-family:'Fraunces',serif; font-size:1.6rem; font-weight:700; color:#fff; display:block; }
+.rs-val.verde { color:#4ade80; }
+.rs-val.vermelho { color:#f87171; }
+.rs-label { font-size:.68rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,255,255,.4); margin-top:3px; display:block; }
+
+/* Conquistas no resultado */
+.conquistas-wrap { padding:0 20px 8px; width:100%; max-width:500px; margin:0 auto; }
+.conquistas-titulo { color:rgba(255,255,255,.5); font-size:.72rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-bottom:10px; }
+.conquistas-grid { display:flex; gap:8px; flex-wrap:wrap; }
+.conquista-badge {
+  display:flex; align-items:center; gap:7px;
+  background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15);
+  border-radius:30px; padding:7px 14px;
+  font-size:.8rem; font-weight:700; color:#fff;
+}
+.conquista-badge .cb-icon { font-size:1.1rem; }
+.conquista-badge.nova { background:linear-gradient(135deg,rgba(245,197,24,.25),rgba(245,197,24,.1)); border-color:rgba(245,197,24,.4); color:var(--amarelo); }
+
+/* Revisão de erros */
+.revisao-wrap { padding:0 20px 20px; width:100%; max-width:500px; margin:0 auto; }
+.revisao-titulo { color:rgba(255,255,255,.5); font-size:.72rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; margin-bottom:10px; }
+.revisao-item {
+  background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1);
+  border-radius:12px; padding:12px 14px; margin-bottom:8px;
+  display:flex; align-items:center; gap:12px;
+}
+.ri-flag { font-size:1.4rem; flex-shrink:0; }
+.ri-dados { flex:1; }
+.ri-estado-nome { color:#fff; font-weight:700; font-size:.88rem; }
+.ri-correta { color:rgba(255,255,255,.5); font-size:.78rem; margin-top:2px; }
+.ri-correta strong { color:#4ade80; }
+
+.result-btns { display:flex; flex-direction:column; gap:10px; padding:0 20px 36px; width:100%; max-width:500px; margin:0 auto; }
+.btn-amarelo { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:15px; border-radius:14px; border:none; background:var(--amarelo); color:var(--azul); font-family:'DM Sans',sans-serif; font-size:1rem; font-weight:800; cursor:pointer; transition:all .2s; box-shadow:0 6px 20px rgba(245,197,24,.3); }
+.btn-amarelo:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(245,197,24,.4); }
+.btn-outline-w { display:inline-flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:14px; border-radius:14px; border:2px solid rgba(255,255,255,.2); background:transparent; color:rgba(255,255,255,.8); font-family:'DM Sans',sans-serif; font-size:1rem; font-weight:700; cursor:pointer; transition:all .2s; }
+.btn-outline-w:hover { background:rgba(255,255,255,.07); border-color:rgba(255,255,255,.4); color:#fff; }
+
+/* ══════════════════════════════════════
+   TELA 4 — RANKING
+══════════════════════════════════════ */
+#tela-ranking { background:var(--bg); }
+.ranking-header { background:var(--azul); padding:18px 22px; display:flex; align-items:center; justify-content:space-between; }
+.ranking-header h2 { font-family:'Fraunces',serif; font-size:1.4rem; font-weight:900; color:var(--amarelo); }
+.btn-back { display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.15); border-radius:30px; padding:7px 15px; font-size:.8rem; font-weight:700; color:rgba(255,255,255,.8); cursor:pointer; transition:all .2s; }
+.btn-back:hover { background:rgba(255,255,255,.18); color:#fff; }
+.ranking-body { flex:1; padding:22px 18px; max-width:560px; width:100%; margin:0 auto; }
+.ranking-vazio { text-align:center; padding:60px 20px; color:var(--sub); }
+.ranking-vazio .rv-icon { font-size:3.5rem; margin-bottom:12px; }
+.ranking-item { display:flex; align-items:center; gap:12px; background:var(--card); border-radius:16px; padding:13px 16px; margin-bottom:9px; box-shadow:0 2px 12px rgba(10,31,92,.06); border:2px solid transparent; }
+.ranking-item.ouro   { border-color:#f5c518; }
+.ranking-item.prata  { border-color:#b0b8c8; }
+.ranking-item.bronze { border-color:#cd7f32; }
+.ranking-item.destaque { background:var(--card); box-shadow:0 4px 20px rgba(245,197,24,.2); }
+.ri-pos { font-family:'Fraunces',serif; font-size:1.2rem; font-weight:900; width:34px; text-align:center; flex-shrink:0; }
+.ranking-item.ouro   .ri-pos { color:#f5c518; }
+.ranking-item.prata  .ri-pos { color:#9ca8b8; }
+.ranking-item.bronze .ri-pos { color:#cd7f32; }
+.ri-info { flex:1; min-width:0; }
+.ri-nome { font-weight:700; font-size:.95rem; color:var(--texto); }
+.ri-detalhe { font-size:.72rem; color:var(--sub); font-weight:500; margin-top:2px; }
+.ri-pontos { font-family:'Fraunces',serif; font-size:1.4rem; font-weight:700; color:var(--azul); flex-shrink:0; }
+.btn-limpar { display:block; margin:18px auto 0; padding:9px 22px; border-radius:30px; border:2px solid var(--borda); background:transparent; color:var(--sub); font-family:'DM Sans',sans-serif; font-size:.8rem; font-weight:700; cursor:pointer; transition:all .2s; }
+.btn-limpar:hover { border-color:#e53935; color:#e53935; }
+
+/* ══════════════════════════════════════
+   TELA 5 — REVISÃO
+══════════════════════════════════════ */
+#tela-revisao { background:var(--bg); }
+.revisao-header { background:var(--azul); padding:18px 22px; display:flex; align-items:center; justify-content:space-between; }
+.revisao-header h2 { font-family:'Fraunces',serif; font-size:1.4rem; font-weight:900; color:var(--amarelo); }
+.revisao-body { flex:1; padding:22px 18px; max-width:560px; width:100%; margin:0 auto; }
+.rev-card {
+  background:var(--card); border-radius:18px; padding:18px;
+  margin-bottom:14px; border:2px solid var(--borda);
+  box-shadow:0 2px 12px rgba(10,31,92,.05);
+}
+.rev-card-header { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.rev-estado-titulo { font-family:'Fraunces',serif; font-size:1.3rem; font-weight:900; color:var(--texto); }
+.rev-tag { display:inline-block; background:var(--suave); border-radius:6px; padding:3px 10px; font-size:.7rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:var(--sub); }
+.rev-dados { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+.rev-dado { text-align:center; padding:10px 8px; background:var(--suave); border-radius:10px; }
+.rev-dado-label { font-size:.65rem; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--sub); margin-bottom:4px; display:block; }
+.rev-dado-val { font-weight:800; color:var(--texto); font-size:.92rem; }
+.rev-curiosidade { margin-top:10px; padding:10px 12px; background:rgba(245,197,24,.08); border-left:3px solid var(--amarelo); border-radius:0 8px 8px 0; font-size:.8rem; color:var(--sub); line-height:1.5; }
+.rev-curiosidade strong { color:var(--texto); }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════
+     TOAST
+════════════════════════════════ -->
+<div class="toast" id="toast">
+  <span id="toast-icon">🔥</span>
+  <span id="toast-txt">Combo x3!</span>
+</div>
+
+<!-- ════════════════════════════════
+     TELA 1 — INÍCIO
+════════════════════════════════ -->
+<section class="tela ativa" id="tela-inicio">
+  <div class="inicio-badge">🇧🇷 &nbsp;Fundamental II &nbsp;·&nbsp; Geografia</div>
+  <h1 class="inicio-titulo">Geo<span>Quiz</span><br>Brasil</h1>
+  <p class="inicio-sub">Teste seus conhecimentos sobre os estados brasileiros!</p>
+
+  <div class="inicio-form">
+    <label class="form-label" for="inp-nome">Seu nome</label>
+    <input class="form-input" id="inp-nome" type="text" placeholder="Digite seu nome..." maxlength="24" autocomplete="off">
+    <label class="form-label">Modo de jogo</label>
+    <div class="modos-grid">
+      <div class="modo-card selecionado" data-modo="sigla"   onclick="selecionarModo(this)"><span class="mc-icon">🏷️</span>Sigla</div>
+      <div class="modo-card"             data-modo="capital" onclick="selecionarModo(this)"><span class="mc-icon">🏛️</span>Capital</div>
+      <div class="modo-card"             data-modo="regiao"  onclick="selecionarModo(this)"><span class="mc-icon">🗺️</span>Região</div>
+      <div class="modo-card"             data-modo="misto"   onclick="selecionarModo(this)"><span class="mc-icon">🎲</span>Misto</div>
+    </div>
+  </div>
+
+  <div class="config-bar">
+    <button class="cfg-btn" id="btn-dark"    onclick="toggleDark()">🌙 Modo Escuro</button>
+    <button class="cfg-btn" id="btn-fonta"   onclick="mudarFonte(1)">A+</button>
+    <button class="cfg-btn"                  onclick="mudarFonte(-1)">A−</button>
+    <button class="cfg-btn" id="btn-som"     onclick="toggleSom()">🔊 Som</button>
+  </div>
+
+  <button class="btn-primario" onclick="iniciarJogo()">Começar o Quiz →</button>
+  <button class="btn-primario btn-sec" onclick="abrirRanking('tela-inicio')">🏆 Ver Ranking</button>
+
+  <!-- Separador -->
+  <div style="display:flex;align-items:center;gap:12px;width:100%;max-width:400px;margin:16px 0 4px;position:relative;z-index:1;">
+    <div style="flex:1;height:1px;background:rgba(255,255,255,.12);"></div>
+    <span style="color:rgba(255,255,255,.3);font-size:.75rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">Modo Duelo</span>
+    <div style="flex:1;height:1px;background:rgba(255,255,255,.12);"></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:400px;position:relative;z-index:1;">
+    <button class="btn-primario" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);box-shadow:0 8px 24px rgba(124,58,237,.35);padding:14px 10px;font-size:.92rem;" onclick="location.href='duelo-professor.html'">
+      👨‍🏫 Sou Professor
+    </button>
+    <button class="btn-primario" style="background:linear-gradient(135deg,#0891b2,#0e7490);box-shadow:0 8px 24px rgba(8,145,178,.35);padding:14px 10px;font-size:.92rem;" onclick="location.href='duelo-aluno.html'">
+      🎮 Entrar no Duelo
+    </button>
+  </div>
+</section>
+
+<!-- ════════════════════════════════
+     TELA 2 — JOGO
+════════════════════════════════ -->
+<section class="tela" id="tela-jogo">
+  <div class="jogo-header">
+    <div class="jogo-logo">🇧🇷 Geo<span>Quiz</span></div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <div class="combo-pill" id="combo-pill">🔥 <span id="combo-num">0</span>x Combo!</div>
+      <div class="jogo-stats">
+        <div class="stat-pill">⭐ <span class="sp-v" id="s-pts">0</span></div>
+        <div class="stat-pill"><span class="sp-v" id="s-vidas">❤️❤️❤️</span></div>
+        <div class="cronometro-total">⏱ <span class="sp-v" id="s-tempo">00:00</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="prog-wrapper"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+
+  <div class="jogo-body">
+    <div class="questao-pill" id="q-pill">Questão 1 de 10</div>
+
+    <div class="timer-questao-wrap">
+      <span class="timer-questao-label">Tempo</span>
+      <div class="timer-bar-bg"><div class="timer-bar-fill" id="timer-bar" style="width:100%"></div></div>
+      <span class="timer-num" id="timer-num">15</span>
+    </div>
+
+    <div class="estado-card">
+      <div class="ec-tipo"  id="ec-tipo">🏷️ Sigla</div>
+      <div class="ec-nome"  id="ec-nome">Acre</div>
+      <div class="ec-perg"  id="ec-perg">Qual é a sigla deste estado?</div>
+    </div>
+
+    <div class="opcoes-lista" id="opcoes-lista"></div>
+
+    <div class="feedback-area" id="feedback">
+      <span class="fb-icon" id="fb-icon"></span>
+      <div class="fb-conteudo">
+        <span class="fb-txt-principal" id="fb-txt"></span>
+        <span class="fb-curiosidade"   id="fb-curio" style="display:none"></span>
+      </div>
+    </div>
+
+    <div class="mini-mapa-wrap" id="mini-mapa">
+      <svg class="mini-mapa-svg" width="90" height="90" viewBox="0 0 90 90" id="mapa-svg"></svg>
+      <div class="mini-mapa-info">
+        <h4 id="mapa-estado-nome">Estado</h4>
+        <p id="mapa-info-txt">info</p>
+      </div>
+    </div>
+
+    <button class="btn-proxima" id="btn-prox" onclick="proximaPergunta()">Próxima questão →</button>
+  </div>
+</section>
+
+<!-- ════════════════════════════════
+     TELA 3 — RESULTADO
+════════════════════════════════ -->
+<section class="tela" id="tela-resultado">
+  <div class="result-hero">
+    <div class="result-trofeu" id="r-trofeu">🏆</div>
+    <h2 class="result-titulo">Quiz Finalizado!</h2>
+    <p class="result-jogador" id="r-jogador">Parabéns!</p>
+    <span class="result-score" id="r-score">0</span>
+    <span class="result-score-label">pontos</span>
+    <div class="result-estrelas" id="r-estrelas">⭐⭐⭐</div>
+  </div>
+
+  <div class="result-stats">
+    <div class="rs-card"><span class="rs-val verde"   id="r-acertos">0</span><span class="rs-label">Acertos</span></div>
+    <div class="rs-card"><span class="rs-val vermelho" id="r-erros">0</span><span class="rs-label">Erros</span></div>
+    <div class="rs-card"><span class="rs-val"          id="r-total">0</span><span class="rs-label">Questões</span></div>
+    <div class="rs-card"><span class="rs-val" id="r-tempo" style="color:#a8d8ff">0:00</span><span class="rs-label">Tempo</span></div>
+  </div>
+
+  <div class="conquistas-wrap" id="conquistas-wrap" style="display:none">
+    <div class="conquistas-titulo">🏅 Conquistas desbloqueadas</div>
+    <div class="conquistas-grid" id="conquistas-grid"></div>
+  </div>
+
+  <div class="revisao-wrap" id="revisao-wrap" style="display:none">
+    <div class="revisao-titulo">📋 Estados que você errou</div>
+    <div id="revisao-lista-res"></div>
+  </div>
+
+  <div class="result-btns">
+    <button class="btn-amarelo"   onclick="irParaRevisao()">📚 Modo Revisão</button>
+    <button class="btn-amarelo"   onclick="abrirRanking('tela-resultado')">🏆 Ver Ranking</button>
+    <button class="btn-outline-w" onclick="irParaTela('tela-inicio')">🔄 Jogar Novamente</button>
+    <button class="btn-outline-w" onclick="irParaTela('tela-inicio')">🏠 Início</button>
+  </div>
+</section>
+
+<!-- ════════════════════════════════
+     TELA 4 — RANKING
+════════════════════════════════ -->
+<section class="tela" id="tela-ranking">
+  <div class="ranking-header">
+    <h2>🏆 Ranking</h2>
+    <button class="btn-back" onclick="voltarRanking()">← Voltar</button>
+  </div>
+  <div class="ranking-body" id="ranking-body"></div>
+</section>
+
+<!-- ════════════════════════════════
+     TELA 5 — REVISÃO
+════════════════════════════════ -->
+<section class="tela" id="tela-revisao">
+  <div class="revisao-header">
+    <h2>📚 Modo Revisão</h2>
+    <button class="btn-back" onclick="irParaTela('tela-resultado')">← Voltar</button>
+  </div>
+  <div class="revisao-body" id="revisao-body"></div>
+</section>
+
+<script>
+/* ══════════════════════════════
+   DADOS DOS ESTADOS
+══════════════════════════════ */
+const ESTADOS = [
+  {nome:"Acre",           sigla:"AC", capital:"Rio Branco",    regiao:"Norte",       curio:"O Acre tem mais da metade do seu território coberto por floresta amazônica.",                                  cor:"#2d6a4f"},
+  {nome:"Alagoas",        sigla:"AL", capital:"Maceió",         regiao:"Nordeste",    curio:"Alagoas possui uma das maiores lagoas costeiras do Brasil, a Lagoa Mundaú.",                                   cor:"#1b4332"},
+  {nome:"Amapá",          sigla:"AP", capital:"Macapá",         regiao:"Norte",       curio:"O Amapá é o único estado brasileiro cortado pela linha do Equador e pelo Trópico.",                            cor:"#40916c"},
+  {nome:"Amazonas",       sigla:"AM", capital:"Manaus",         regiao:"Norte",       curio:"O Amazonas é o maior estado do Brasil, maior que muitos países europeus.",                                     cor:"#1b4332"},
+  {nome:"Bahia",          sigla:"BA", capital:"Salvador",       regiao:"Nordeste",    curio:"A Bahia foi a primeira capital do Brasil colonial e tem o maior litoral do país.",                             cor:"#7b2d00"},
+  {nome:"Ceará",          sigla:"CE", capital:"Fortaleza",      regiao:"Nordeste",    curio:"O Ceará tem uma das maiores orlas de água doce do mundo, a Serra da Cangalha.",                               cor:"#9c6b00"},
+  {nome:"Distrito Federal",sigla:"DF",capital:"Brasília",       regiao:"Centro-Oeste",curio:"Brasília foi inaugurada em 1960 e é a capital mais nova entre as capitais do mundo.",                          cor:"#023e8a"},
+  {nome:"Espírito Santo",  sigla:"ES",capital:"Vitória",        regiao:"Sudeste",     curio:"O Espírito Santo é o maior produtor de café do Brasil.",                                                       cor:"#48cae4"},
+  {nome:"Goiás",           sigla:"GO",capital:"Goiânia",        regiao:"Centro-Oeste",curio:"Goiás abriga o Parque Nacional da Chapada dos Veadeiros, Patrimônio da Humanidade.",                           cor:"#80b918"},
+  {nome:"Maranhão",        sigla:"MA",capital:"São Luís",       regiao:"Nordeste",    curio:"São Luís do Maranhão é a única capital do Brasil fundada pelos franceses.",                                    cor:"#a4133c"},
+  {nome:"Mato Grosso",     sigla:"MT",capital:"Cuiabá",         regiao:"Centro-Oeste",curio:"Mato Grosso abriga o Pantanal, a maior planície alagável do mundo.",                                           cor:"#588157"},
+  {nome:"Mato Grosso do Sul",sigla:"MS",capital:"Campo Grande", regiao:"Centro-Oeste",curio:"Campo Grande é chamada de 'Cidade Morena' pela cor do solo cor-de-rosa da região.",                            cor:"#3a5a40"},
+  {nome:"Minas Gerais",    sigla:"MG",capital:"Belo Horizonte", regiao:"Sudeste",     curio:"Minas Gerais tem o maior número de municípios do Brasil: 853 cidades.",                                        cor:"#c9184a"},
+  {nome:"Pará",            sigla:"PA",capital:"Belém",          regiao:"Norte",       curio:"O Pará tem a maior ilha fluvial do mundo: a Ilha do Marajó.",                                                   cor:"#006466"},
+  {nome:"Paraíba",         sigla:"PB",capital:"João Pessoa",    regiao:"Nordeste",    curio:"João Pessoa é o ponto mais oriental das Américas, onde o sol nasce primeiro.",                                  cor:"#4361ee"},
+  {nome:"Paraná",          sigla:"PR",capital:"Curitiba",       regiao:"Sul",         curio:"O Paraná abriga as Cataratas do Iguaçu, uma das 7 Maravilhas da Natureza.",                                    cor:"#3f7d20"},
+  {nome:"Pernambuco",      sigla:"PE",capital:"Recife",         regiao:"Nordeste",    curio:"Recife é chamada de 'Veneza Brasileira' por seus muitos rios e pontes.",                                       cor:"#e63946"},
+  {nome:"Piauí",           sigla:"PI",capital:"Teresina",       regiao:"Nordeste",    curio:"O Piauí é o único estado nordestino que não tem litoral no Oceano Atlântico como fronteira principal.",        cor:"#f4a261"},
+  {nome:"Rio de Janeiro",  sigla:"RJ",capital:"Rio de Janeiro", regiao:"Sudeste",     curio:"O Rio de Janeiro foi capital do Brasil por 197 anos, de 1763 até 1960.",                                       cor:"#e9c46a"},
+  {nome:"Rio Grande do Norte",sigla:"RN",capital:"Natal",       regiao:"Nordeste",    curio:"Natal tem um dos maiores campos de dunas do mundo em área urbana.",                                            cor:"#f77f00"},
+  {nome:"Rio Grande do Sul",sigla:"RS",capital:"Porto Alegre",  regiao:"Sul",         curio:"O Rio Grande do Sul tem a maior produção de uvas do Brasil, especialmente no Vale dos Vinhedos.",             cor:"#390099"},
+  {nome:"Rondônia",        sigla:"RO",capital:"Porto Velho",    regiao:"Norte",       curio:"Rondônia foi criada a partir do território do Guaporé apenas em 1981.",                                        cor:"#9b2226"},
+  {nome:"Roraima",         sigla:"RR",capital:"Boa Vista",      regiao:"Norte",       curio:"Roraima é o estado mais ao norte do Brasil, fazendo fronteira com Venezuela e Guiana.",                        cor:"#ae2012"},
+  {nome:"Santa Catarina",  sigla:"SC",capital:"Florianópolis",  regiao:"Sul",         curio:"Florianópolis fica numa ilha e é conhecida como 'Ilha da Magia'.",                                             cor:"#0096c7"},
+  {nome:"São Paulo",       sigla:"SP",capital:"São Paulo",      regiao:"Sudeste",     curio:"São Paulo é a maior cidade da América do Sul, com mais de 12 milhões de habitantes.",                          cor:"#6d6875"},
+  {nome:"Sergipe",         sigla:"SE",capital:"Aracaju",        regiao:"Nordeste",    curio:"Sergipe é o menor estado do Brasil em área territorial.",                                                       cor:"#ff6b35"},
+  {nome:"Tocantins",       sigla:"TO",capital:"Palmas",         regiao:"Norte",       curio:"Tocantins é um dos estados mais novos do Brasil, criado em 1988 com a nova Constituição.",                    cor:"#4cc9f0"},
+];
+
+const MODOS_CFG = {
+  sigla:   {label:"🏷️ Sigla",   perg: n=>`Qual é a <strong>sigla</strong> do estado ${n}?`,   resp: e=>e.sigla,   pool: es=>es.map(e=>e.sigla)},
+  capital: {label:"🏛️ Capital", perg: n=>`Qual é a <strong>capital</strong> do estado ${n}?`, resp: e=>e.capital, pool: es=>es.map(e=>e.capital)},
+  regiao:  {label:"🗺️ Região",  perg: n=>`Em qual <strong>região</strong> fica o estado ${n}?`, resp: e=>e.regiao, pool: ()=>["Norte","Nordeste","Centro-Oeste","Sudeste","Sul"]},
+};
+
+/* Posições aproximadas dos estados no mapa SVG 90x90 */
+const POSICOES = {
+  AC:{x:14,y:48}, AL:{x:70,y:42}, AP:{x:48,y:14}, AM:{x:24,y:28},
+  BA:{x:62,y:50}, CE:{x:69,y:33}, DF:{x:52,y:55}, ES:{x:67,y:60},
+  GO:{x:51,y:58}, MA:{x:57,y:32}, MT:{x:42,y:54}, MS:{x:44,y:64},
+  MG:{x:60,y:58}, PA:{x:46,y:28}, PB:{x:73,y:37}, PR:{x:50,y:70},
+  PE:{x:70,y:39}, PI:{x:63,y:38}, RJ:{x:63,y:64}, RN:{x:73,y:33},
+  RS:{x:46,y:78}, RO:{x:27,y:47}, RR:{x:32,y:14}, SC:{x:49,y:74},
+  SP:{x:55,y:66}, SE:{x:70,y:46}, TO:{x:54,y:44},
+};
+
+/* Conquistas */
+const CONQUISTAS_DEF = [
+  {id:'sem_erro',   icon:'💎', nome:'Perfeito',        desc:'Sem nenhum erro'},
+  {id:'velocidade', icon:'⚡', nome:'Relâmpago',       desc:'Média abaixo de 5s por questão'},
+  {id:'combo5',     icon:'🔥', nome:'Em Chamas',       desc:'5 acertos seguidos'},
+  {id:'combo10',    icon:'🌟', nome:'Lendário',        desc:'10 acertos seguidos'},
+  {id:'completo',   icon:'🗺️', nome:'Explorador',     desc:'Completou todas as questões'},
+  {id:'nordeste',   icon:'🌵', nome:'Nordestino',      desc:'Acertou todos os estados do Nordeste'},
+  {id:'norte',      icon:'🌿', nome:'Amazônico',       desc:'Acertou todos os estados do Norte'},
+  {id:'sul',        icon:'⛷️', nome:'Gaúcho',          desc:'Acertou todos os estados do Sul'},
+];
+
+/* ══════════════════════════════
+   ESTADO DO JOGO
+══════════════════════════════ */
+let nomeJogador='', modoAtual='sigla', perguntas=[], idx=0;
+let pontos=0, acertos=0, erros=0, vidas=3, respondeu=false;
+let combo=0, maxCombo=0;
+let errosLog=[];   // {estado, modo, correto}
+let acertosLog=[];
+let telaAntes='tela-inicio';
+const TOTAL=10, TEMPO_QUESTAO=15;
+let timerQuestaoId=null, timerTotalId=null;
+let tempoQuestaoRestante=TEMPO_QUESTAO, tempoTotalSegundos=0;
+let somAtivo=true;
+let tamanhoFonte=1;
+let conquistasDesbloqueadas=[];
+
+/* ══════════════════════════════
+   ÁUDIO (Web Audio API)
+══════════════════════════════ */
+let audioCtx=null;
+function getCtx(){ if(!audioCtx) audioCtx=new(window.AudioContext||window.webkitAudioContext)(); return audioCtx; }
+
+function tocarSom(tipo){
+  if(!somAtivo) return;
+  try {
+    const ctx=getCtx(), osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    const t=ctx.currentTime;
+    if(tipo==='certo'){
+      osc.frequency.setValueAtTime(523,t); osc.frequency.setValueAtTime(659,t+.1); osc.frequency.setValueAtTime(784,t+.2);
+      gain.gain.setValueAtTime(.3,t); gain.gain.exponentialRampToValueAtTime(.001,t+.5);
+      osc.start(t); osc.stop(t+.5);
+    } else if(tipo==='erro'){
+      osc.type='sawtooth';
+      osc.frequency.setValueAtTime(220,t); osc.frequency.setValueAtTime(180,t+.15);
+      gain.gain.setValueAtTime(.2,t); gain.gain.exponentialRampToValueAtTime(.001,t+.4);
+      osc.start(t); osc.stop(t+.4);
+    } else if(tipo==='combo'){
+      osc.frequency.setValueAtTime(880,t); osc.frequency.setValueAtTime(1046,t+.1);
+      gain.gain.setValueAtTime(.25,t); gain.gain.exponentialRampToValueAtTime(.001,t+.4);
+      osc.start(t); osc.stop(t+.4);
+    } else if(tipo==='fim'){
+      [523,659,784,1046].forEach((f,i)=>{
+        const o=ctx.createOscillator(), g=ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.frequency.value=f; const ts=t+i*.15;
+        g.gain.setValueAtTime(.2,ts); g.gain.exponentialRampToValueAtTime(.001,ts+.4);
+        o.start(ts); o.stop(ts+.4);
+      });
+    } else if(tipo==='timer'){
+      osc.frequency.value=440;
+      gain.gain.setValueAtTime(.15,t); gain.gain.exponentialRampToValueAtTime(.001,t+.15);
+      osc.start(t); osc.stop(t+.15);
+    }
+  } catch(e){}
+}
+
+/* ══════════════════════════════
+   TOAST
+══════════════════════════════ */
+let toastTimer=null;
+function mostrarToast(icon, txt){
+  const el=document.getElementById('toast');
+  document.getElementById('toast-icon').textContent=icon;
+  document.getElementById('toast-txt').textContent=txt;
+  el.classList.add('visivel');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('visivel'), 2200);
+}
+
+/* ══════════════════════════════
+   CONFIGURAÇÕES
+══════════════════════════════ */
+function toggleDark(){
+  const html=document.documentElement;
+  const dark = html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme', dark?'light':'dark');
+  document.getElementById('btn-dark').textContent = dark?'🌙 Modo Escuro':'☀️ Modo Claro';
+  document.getElementById('btn-dark').classList.toggle('ativo',!dark);
+}
+function mudarFonte(d){
+  tamanhoFonte=Math.min(1.25, Math.max(.85, tamanhoFonte+d*.08));
+  document.documentElement.style.setProperty('--fs', tamanhoFonte+'rem');
+}
+function toggleSom(){
+  somAtivo=!somAtivo;
+  const btn=document.getElementById('btn-som');
+  btn.textContent = somAtivo?'🔊 Som':'🔇 Som';
+  btn.classList.toggle('ativo',!somAtivo);
+}
+
+/* ══════════════════════════════
+   NAVEGAÇÃO
+══════════════════════════════ */
+function irParaTela(id){
+  document.querySelectorAll('.tela').forEach(t=>t.classList.remove('ativa'));
+  document.getElementById(id).classList.add('ativa');
+  window.scrollTo(0,0);
+}
+
+/* ══════════════════════════════
+   INÍCIO
+══════════════════════════════ */
+function selecionarModo(el){
+  document.querySelectorAll('.modo-card').forEach(c=>c.classList.remove('selecionado'));
+  el.classList.add('selecionado');
+  modoAtual=el.dataset.modo;
+}
+
+function iniciarJogo(){
+  nomeJogador=document.getElementById('inp-nome').value.trim()||'Anônimo';
+  pontos=0; acertos=0; erros=0; vidas=3; idx=0; respondeu=false;
+  combo=0; maxCombo=0; errosLog=[]; acertosLog=[];
+  conquistasDesbloqueadas=[];
+  tempoTotalSegundos=0;
+  clearInterval(timerTotalId);
+  perguntas=shuffle(ESTADOS).slice(0,TOTAL).map(estado=>{
+    const m=modoAtual==='misto'?['sigla','capital','regiao'][Math.floor(Math.random()*3)]:modoAtual;
+    return {estado, modo:m};
+  });
+  document.getElementById('hdr-nome') && (document.querySelectorAll('.nome-header').forEach(e=>e.textContent=nomeJogador));
+  atualizarStats();
+  timerTotalId=setInterval(()=>{
+    tempoTotalSegundos++;
+    document.getElementById('s-tempo').textContent=formatarTempo(tempoTotalSegundos);
+  },1000);
+  renderPergunta();
+  irParaTela('tela-jogo');
+}
+
+/* ══════════════════════════════
+   UTILITÁRIOS
+══════════════════════════════ */
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-.5); }
+function formatarTempo(s){ return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+
+/* ══════════════════════════════
+   TIMER QUESTÃO
+══════════════════════════════ */
+function iniciarTimerQuestao(){
+  clearInterval(timerQuestaoId);
+  tempoQuestaoRestante=TEMPO_QUESTAO;
+  atualizarTimerBar();
+  timerQuestaoId=setInterval(()=>{
+    tempoQuestaoRestante--;
+    atualizarTimerBar();
+    if(tempoQuestaoRestante<=5 && tempoQuestaoRestante>0) tocarSom('timer');
+    if(tempoQuestaoRestante<=0){ clearInterval(timerQuestaoId); if(!respondeu) tempoEsgotado(); }
+  },1000);
+}
+function atualizarTimerBar(){
+  const pct=(tempoQuestaoRestante/TEMPO_QUESTAO)*100;
+  const bar=document.getElementById('timer-bar'), num=document.getElementById('timer-num');
+  bar.style.width=pct+'%';
+  const urg=tempoQuestaoRestante<=5;
+  bar.className='timer-bar-fill'+(urg?' urgente':'');
+  num.className='timer-num'+(urg?' urgente':'');
+  num.textContent=tempoQuestaoRestante;
+}
+function tempoEsgotado(){
+  if(respondeu) return;
+  respondeu=true;
+  clearInterval(timerQuestaoId);
+  document.querySelectorAll('.opcao-btn').forEach(b=>b.disabled=true);
+  const {estado, modo}=perguntas[idx];
+  const correta=MODOS_CFG[modo].resp(estado);
+  erros++; vidas--;
+  combo=0; atualizarCombo();
+  errosLog.push({estado, modo, correta});
+  const fb=document.getElementById('feedback');
+  fb.className='feedback-area errada';
+  document.getElementById('fb-icon').textContent='⏰';
+  document.getElementById('fb-txt').textContent=`Tempo esgotado! Resposta: ${correta}`;
+  mostrarCuriosidade(estado);
+  document.querySelectorAll('.opcao-btn').forEach(b=>{ if(b.textContent.includes(correta)) b.classList.add('revelar'); });
+  mostrarMiniMapa(estado, modo);
+  atualizarStats();
+  if(vidas<=0) setTimeout(mostrarResultado,1400);
+  else document.getElementById('btn-prox').style.display='block';
+  tocarSom('erro');
+}
+
+/* ══════════════════════════════
+   OPÇÕES
+══════════════════════════════ */
+function gerarOpcoes(estado, modo){
+  const cfg=MODOS_CFG[modo];
+  const correta=cfg.resp(estado);
+  let pool;
+  if(modo==='regiao') pool=["Norte","Nordeste","Centro-Oeste","Sudeste","Sul"].filter(r=>r!==correta);
+  else pool=shuffle(ESTADOS.filter(e=>e.sigla!==estado.sigla).map(cfg.resp));
+  return shuffle([correta, ...pool.slice(0,3)]);
+}
+
+/* ══════════════════════════════
+   RENDER PERGUNTA
+══════════════════════════════ */
+function renderPergunta(){
+  if(idx>=perguntas.length){ mostrarResultado(); return; }
+  const {estado, modo}=perguntas[idx];
+  const cfg=MODOS_CFG[modo];
+  respondeu=false;
+
+  document.getElementById('q-pill').textContent=`Questão ${idx+1} de ${TOTAL}`;
+  document.getElementById('prog-fill').style.width=(idx/TOTAL*100)+'%';
+  document.getElementById('ec-tipo').innerHTML=cfg.label;
+  document.getElementById('ec-nome').textContent=estado.nome;
+  document.getElementById('ec-perg').innerHTML=cfg.perg(estado.nome);
+
+  document.getElementById('feedback').className='feedback-area';
+  document.getElementById('fb-curio').style.display='none';
+  document.getElementById('mini-mapa').classList.remove('visivel');
+  document.getElementById('btn-prox').style.display='none';
+
+  const opcoes=gerarOpcoes(estado, modo);
+  const letras=['A','B','C','D'];
+  const lista=document.getElementById('opcoes-lista');
+  lista.innerHTML='';
+  opcoes.forEach((op,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opcao-btn';
+    btn.innerHTML=`<span class="ob-letra">${letras[i]}</span>${op}`;
+    btn.onclick=()=>checar(btn,op,cfg.resp(estado),estado,modo);
+    lista.appendChild(btn);
+  });
+  iniciarTimerQuestao();
+}
+
+/* ══════════════════════════════
+   CHECAR RESPOSTA
+══════════════════════════════ */
+function checar(btn, escolha, correta, estado, modo){
+  if(respondeu) return;
+  respondeu=true;
+  clearInterval(timerQuestaoId);
+  document.querySelectorAll('.opcao-btn').forEach(b=>b.disabled=true);
+
+  const fb=document.getElementById('feedback');
+  if(escolha===correta){
+    btn.classList.add('certa');
+    const bonus = combo>=2 ? Math.min(combo,5)*2 : 0;
+    pontos+=10+bonus; acertos++;
+    combo++;
+    if(combo>maxCombo) maxCombo=combo;
+    acertosLog.push({estado, modo});
+    fb.className='feedback-area certa';
+    document.getElementById('fb-icon').textContent='✅';
+    document.getElementById('fb-txt').textContent=bonus>0?`Correto! +${10+bonus} pts (combo bônus +${bonus})`:'Correto! +10 pontos';
+    tocarSom('certo');
+    if(combo>=3){ tocarSom('combo'); mostrarToast('🔥',`Combo x${combo}! Incrível!`); }
+  } else {
+    btn.classList.add('errada');
+    erros++; vidas--;
+    combo=0;
+    errosLog.push({estado, modo, correta});
+    fb.className='feedback-area errada';
+    document.getElementById('fb-icon').textContent='❌';
+    document.getElementById('fb-txt').textContent=`Errado! A resposta certa é: ${correta}`;
+    document.querySelectorAll('.opcao-btn').forEach(b=>{ if(b.textContent.includes(correta)) b.classList.add('revelar'); });
+    tocarSom('erro');
+  }
+
+  mostrarCuriosidade(estado);
+  mostrarMiniMapa(estado, modo);
+  atualizarCombo();
+  atualizarStats();
+  if(vidas<=0) setTimeout(mostrarResultado,1400);
+  else document.getElementById('btn-prox').style.display='block';
+}
+
+/* ══════════════════════════════
+   CURIOSIDADE
+══════════════════════════════ */
+function mostrarCuriosidade(estado){
+  const el=document.getElementById('fb-curio');
+  el.style.display='block';
+  el.textContent='💡 '+estado.curio;
+}
+
+/* ══════════════════════════════
+   MINI MAPA
+══════════════════════════════ */
+function mostrarMiniMapa(estado, modo){
+  const wrap=document.getElementById('mini-mapa');
+  const pos=POSICOES[estado.sigla];
+  const svg=document.getElementById('mapa-svg');
+
+  // Desenha mini mapa estilizado (silhueta simples do Brasil + ponto)
+  svg.innerHTML=`
+    <rect width="90" height="90" rx="12" fill="${document.documentElement.getAttribute('data-theme')==='dark'?'#1e293b':'#f0f4ff'}"/>
+    <text x="45" y="52" text-anchor="middle" font-size="44" opacity="0.15">🇧🇷</text>
+    ${pos?`<circle cx="${pos.x}" cy="${pos.y}" r="9" fill="${estado.cor}" opacity="0.25"/>
+    <circle cx="${pos.x}" cy="${pos.y}" r="5" fill="${estado.cor}"/>
+    <circle cx="${pos.x}" cy="${pos.y}" r="5" fill="${estado.cor}" opacity="0.4" style="animation:ping 1s ease infinite"/>
+    <text x="${pos.x}" y="${pos.y-13}" text-anchor="middle" font-size="9" font-weight="bold" fill="${estado.cor}">${estado.sigla}</text>`:''}
+  `;
+
+  document.getElementById('mapa-estado-nome').textContent=estado.nome;
+  const cfg=MODOS_CFG[modo];
+  document.getElementById('mapa-info-txt').innerHTML=
+    `<strong>Sigla:</strong> ${estado.sigla} &nbsp;·&nbsp; <strong>Capital:</strong> ${estado.capital}<br><strong>Região:</strong> ${estado.regiao}`;
+  wrap.classList.add('visivel');
+}
+
+/* ══════════════════════════════
+   COMBO UI
+══════════════════════════════ */
+function atualizarCombo(){
+  const pill=document.getElementById('combo-pill');
+  if(combo>=2){
+    document.getElementById('combo-num').textContent=combo;
+    pill.classList.add('visivel');
+  } else {
+    pill.classList.remove('visivel');
+  }
+}
+
+/* ══════════════════════════════
+   STATS HEADER
+══════════════════════════════ */
+function atualizarStats(){
+  document.getElementById('s-pts').textContent=pontos;
+  document.getElementById('s-vidas').textContent='❤️'.repeat(Math.max(0,vidas))+'🖤'.repeat(Math.max(0,3-vidas));
+}
+
+function proximaPergunta(){ idx++; renderPergunta(); }
+
+/* ══════════════════════════════
+   CONQUISTAS
+══════════════════════════════ */
+function verificarConquistas(){
+  const tot=Math.min(idx+(respondeu?1:0),TOTAL);
+  const media=tempoTotalSegundos/(tot||1);
+  const conquistadas=[];
+
+  if(erros===0 && tot===TOTAL) conquistadas.push('sem_erro');
+  if(media<5 && tot===TOTAL) conquistadas.push('velocidade');
+  if(maxCombo>=5) conquistadas.push('combo5');
+  if(maxCombo>=10) conquistadas.push('combo10');
+  if(tot===TOTAL) conquistadas.push('completo');
+
+  const nordeste=ESTADOS.filter(e=>e.regiao==='Nordeste').map(e=>e.sigla);
+  if(nordeste.every(s=>acertosLog.some(a=>a.estado.sigla===s))) conquistadas.push('nordeste');
+  const norte=ESTADOS.filter(e=>e.regiao==='Norte').map(e=>e.sigla);
+  if(norte.every(s=>acertosLog.some(a=>a.estado.sigla===s))) conquistadas.push('norte');
+  const sul=ESTADOS.filter(e=>e.regiao==='Sul').map(e=>e.sigla);
+  if(sul.every(s=>acertosLog.some(a=>a.estado.sigla===s))) conquistadas.push('sul');
+
+  conquistasDesbloqueadas=conquistadas;
+  return conquistadas;
+}
+
+/* ══════════════════════════════
+   RESULTADO
+══════════════════════════════ */
+function mostrarResultado(){
+  clearInterval(timerQuestaoId);
+  clearInterval(timerTotalId);
+  tocarSom('fim');
+
+  const tempoFmt=formatarTempo(tempoTotalSegundos);
+  const tot=Math.min(idx+(respondeu?1:0),TOTAL);
+  const pct=acertos/tot;
+
+  salvarRanking({nome:nomeJogador, pontos, acertos, modo:modoAtual, tempo:tempoFmt, tempoSeg:tempoTotalSegundos});
+
+  document.getElementById('r-jogador').textContent=`Parabéns, ${nomeJogador}!`;
+  document.getElementById('r-score').textContent=pontos;
+  document.getElementById('r-acertos').textContent=acertos;
+  document.getElementById('r-erros').textContent=erros;
+  document.getElementById('r-total').textContent=tot;
+  document.getElementById('r-tempo').textContent=tempoFmt;
+  document.getElementById('r-trofeu').textContent=pct>=.9?'🏆':pct>=.6?'🥈':'📚';
+  document.getElementById('r-estrelas').textContent=pct>=.9?'⭐⭐⭐':pct>=.6?'⭐⭐':'⭐';
+
+  // Conquistas
+  const conqs=verificarConquistas();
+  const cWrap=document.getElementById('conquistas-wrap');
+  const cGrid=document.getElementById('conquistas-grid');
+  if(conqs.length){
+    cWrap.style.display='block';
+    cGrid.innerHTML=conqs.map(id=>{
+      const c=CONQUISTAS_DEF.find(x=>x.id===id);
+      return c?`<div class="conquista-badge nova"><span class="cb-icon">${c.icon}</span>${c.nome}</div>`:'';
+    }).join('');
+  } else { cWrap.style.display='none'; }
+
+  // Revisão de erros resumida
+  const rWrap=document.getElementById('revisao-wrap');
+  if(errosLog.length){
+    rWrap.style.display='block';
+    document.getElementById('revisao-lista-res').innerHTML=errosLog.map(e=>`
+      <div class="revisao-item">
+        <div class="ri-flag">📍</div>
+        <div class="ri-dados">
+          <div class="ri-estado-nome">${e.estado.nome}</div>
+          <div class="ri-correta">Resposta certa: <strong>${e.correta}</strong></div>
+        </div>
+      </div>`).join('');
+  } else { rWrap.style.display='none'; }
+
+  // Btn revisão
+  document.querySelector('[onclick="irParaRevisao()"]').style.display = errosLog.length ? 'flex':'none';
+
+  irParaTela('tela-resultado');
+}
+
+/* ══════════════════════════════
+   MODO REVISÃO (tela completa)
+══════════════════════════════ */
+function irParaRevisao(){
+  const body=document.getElementById('revisao-body');
+  if(!errosLog.length){ body.innerHTML='<p style="text-align:center;padding:40px;color:var(--sub)">Você não errou nenhuma questão! 🎉</p>'; irParaTela('tela-revisao'); return; }
+
+  body.innerHTML = errosLog.map(e=>{
+    const cfg=MODOS_CFG[e.modo];
+    return `
+    <div class="rev-card">
+      <div class="rev-card-header">
+        <div class="rev-estado-titulo">${e.estado.nome}</div>
+        <span class="rev-tag">${cfg.label}</span>
+      </div>
+      <div class="rev-dados">
+        <div class="rev-dado"><span class="rev-dado-label">Sigla</span><span class="rev-dado-val">${e.estado.sigla}</span></div>
+        <div class="rev-dado"><span class="rev-dado-label">Capital</span><span class="rev-dado-val">${e.estado.capital}</span></div>
+        <div class="rev-dado"><span class="rev-dado-label">Região</span><span class="rev-dado-val">${e.estado.regiao}</span></div>
+      </div>
+      <div class="rev-curiosidade">💡 <strong>Sabia que:</strong> ${e.estado.curio}</div>
+    </div>`;
+  }).join('') + `<button class="btn-limpar" style="margin:10px auto 30px" onclick="irParaTela('tela-resultado')">← Voltar ao resultado</button>`;
+
+  irParaTela('tela-revisao');
+}
+
+/* ══════════════════════════════
+   RANKING
+══════════════════════════════ */
+function getRanking(){ try{ return JSON.parse(localStorage.getItem('geoQuizRk')||'[]'); }catch(e){ return[]; } }
+function salvarRanking(e){
+  let d=getRanking();
+  d.push({...e, data:new Date().toLocaleDateString('pt-BR')});
+  d.sort((a,b)=>b.pontos-a.pontos||a.tempoSeg-b.tempoSeg);
+  d=d.slice(0,20);
+  try{ localStorage.setItem('geoQuizRk',JSON.stringify(d)); }catch(e){}
+}
+function abrirRanking(orig){ telaAntes=orig; renderRanking(); irParaTela('tela-ranking'); }
+function voltarRanking(){ irParaTela(telaAntes); }
+function renderRanking(){
+  const dados=getRanking();
+  const corpo=document.getElementById('ranking-body');
+  if(!dados.length){
+    corpo.innerHTML=`<div class="ranking-vazio"><div class="rv-icon">🏜️</div><p>Nenhum resultado ainda.<br>Jogue e apareça aqui!</p></div>`;
+    return;
+  }
+  const med=['ouro','prata','bronze'], em=['🥇','🥈','🥉'];
+  corpo.innerHTML=dados.map((d,i)=>`
+    <div class="ranking-item ${med[i]||''} ${d.nome===nomeJogador?'destaque':''}">
+      <div class="ri-pos">${i<3?em[i]:i+1}</div>
+      <div class="ri-info">
+        <div class="ri-nome">${d.nome}</div>
+        <div class="ri-detalhe">${d.acertos} acertos · ${d.modo} · ⏱ ${d.tempo||'--'} · ${d.data}</div>
+      </div>
+      <div class="ri-pontos">${d.pontos}</div>
+    </div>`).join('')+
+    `<button class="btn-limpar" onclick="limparRanking()">🗑️ Limpar ranking</button>`;
+}
+function limparRanking(){
+  if(confirm('Apagar todo o ranking?')){ try{localStorage.removeItem('geoQuizRk');}catch(e){} renderRanking(); }
+}
+
+document.getElementById('inp-nome').addEventListener('keydown',e=>{ if(e.key==='Enter') iniciarJogo(); });
+</script>
+</body>
+</html>

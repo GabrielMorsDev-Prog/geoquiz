@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoQuiz Duelo — Aluno</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --azul:#0a1f5c; --azul2:#1a3a8f; --verde:#00a651; --amarelo:#f5c518;
+  --bg:#f9f8f4; --card:#fff; --texto:#1a1a2e; --sub:#6b7280;
+  --borda:rgba(10,31,92,0.1); --suave:rgba(10,31,92,0.07);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--texto);overflow-x:hidden;}
+.tela{display:none;min-height:100vh;animation:fade .35s ease both;}
+.tela.ativa{display:flex;flex-direction:column;}
+@keyframes fade{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── TELA ENTRADA ── */
+#tela-entrada{background:var(--azul);align-items:center;justify-content:center;text-align:center;padding:40px 24px;position:relative;overflow:hidden;}
+#tela-entrada::before{content:'';position:absolute;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(245,197,24,.12),transparent 70%);top:-150px;left:-150px;pointer-events:none;}
+#tela-entrada::after{content:'';position:absolute;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(0,166,81,.12),transparent 70%);bottom:-80px;right:-80px;pointer-events:none;}
+.logo{font-family:'Fraunces',serif;font-size:clamp(2.4rem,8vw,4rem);font-weight:900;color:#fff;line-height:.95;margin-bottom:8px;position:relative;z-index:1;}
+.logo span{color:var(--amarelo);}
+.logo-sub{color:rgba(255,255,255,.5);font-size:.9rem;margin-bottom:36px;position:relative;z-index:1;}
+.entrada-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:28px 24px;width:100%;max-width:380px;backdrop-filter:blur(10px);position:relative;z-index:1;}
+.flabel{display:block;font-size:.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.5);margin-bottom:8px;text-align:left;}
+.finput{width:100%;padding:13px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#fff;font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:600;outline:none;transition:border-color .2s;margin-bottom:18px;}
+.finput::placeholder{color:rgba(255,255,255,.3);}
+.finput:focus{border-color:var(--amarelo);}
+.finput.codigo{text-transform:uppercase;letter-spacing:6px;font-size:1.4rem;text-align:center;}
+.btn-verde{width:100%;padding:15px;border-radius:13px;border:none;background:var(--verde);color:#fff;font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 6px 20px rgba(0,166,81,.3);}
+.btn-verde:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,166,81,.4);}
+.btn-verde:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.msg-erro{color:#fca5a5;font-size:.83rem;font-weight:600;margin-top:10px;display:none;}
+
+/* ── TELA AGUARDANDO ── */
+#tela-aguardando{background:var(--azul);align-items:center;justify-content:center;text-align:center;padding:40px 24px;}
+.aguard-icon{font-size:4rem;animation:pulse 1.4s ease infinite;margin-bottom:16px;}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.aguard-titulo{font-family:'Fraunces',serif;font-size:1.8rem;font-weight:900;color:#fff;margin-bottom:8px;}
+.aguard-sub{color:rgba(255,255,255,.55);font-size:.95rem;margin-bottom:28px;}
+.sala-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:10px 20px;font-family:'Fraunces',serif;font-size:2rem;font-weight:900;color:var(--amarelo);letter-spacing:8px;margin-bottom:24px;}
+.jogadores-lista{display:flex;flex-direction:column;gap:10px;width:100%;max-width:320px;}
+.jogador-item{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 16px;}
+.jogador-item .ji-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800;flex-shrink:0;}
+.jogador-item .ji-nome{color:#fff;font-weight:700;font-size:.95rem;}
+.jogador-item .ji-status{margin-left:auto;font-size:.75rem;font-weight:600;color:rgba(255,255,255,.45);}
+.jogador-item.eu .ji-avatar{background:var(--amarelo);color:var(--azul);}
+.jogador-item.oponente .ji-avatar{background:rgba(255,255,255,.15);color:#fff;}
+.jogador-item.oponente.conectado .ji-status{color:#4ade80;}
+
+/* ── TELA JOGO ── */
+#tela-jogo{background:var(--bg);}
+.jogo-header{background:var(--azul);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.jogo-logo-sm{font-family:'Fraunces',serif;font-size:1rem;font-weight:900;color:#fff;}
+.jogo-logo-sm span{color:var(--amarelo);}
+.duelo-placar-header{display:flex;align-items:center;gap:8px;}
+.dph-jogador{text-align:center;}
+.dph-nome{font-size:.68rem;font-weight:700;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1px;}
+.dph-pts{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:900;color:var(--amarelo);}
+.dph-vs{font-family:'Fraunces',serif;font-size:1rem;font-weight:900;color:rgba(255,255,255,.3);padding:0 4px;}
+.prog-wrapper{background:var(--azul2);height:5px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--verde),var(--amarelo));transition:width .5s cubic-bezier(.4,0,.2,1);}
+.jogo-body{flex:1;display:flex;flex-direction:column;align-items:center;padding:20px 18px 30px;max-width:560px;width:100%;margin:0 auto;}
+.q-pill{display:inline-flex;align-items:center;background:var(--suave);border-radius:30px;padding:4px 14px;font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--azul);opacity:.7;margin-bottom:14px;align-self:flex-start;}
+.timer-wrap{width:100%;display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.timer-label{font-size:.68rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--sub);white-space:nowrap;flex-shrink:0;}
+.timer-bg{flex:1;height:7px;background:var(--suave);border-radius:10px;overflow:hidden;}
+.timer-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,var(--verde),var(--amarelo));transition:width .9s linear,background .3s;}
+.timer-fill.urg{background:linear-gradient(90deg,#e53935,#ff7043);}
+.timer-num{font-family:'Fraunces',serif;font-size:1.1rem;font-weight:900;color:var(--texto);min-width:22px;text-align:right;flex-shrink:0;transition:color .3s;}
+.timer-num.urg{color:#e53935;animation:blink .5s ease infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.estado-card{width:100%;background:var(--azul);border-radius:20px;padding:22px 20px 18px;margin-bottom:14px;position:relative;overflow:hidden;box-shadow:0 10px 36px rgba(10,31,92,.2);}
+.estado-card::before{content:'🇧🇷';position:absolute;font-size:6rem;right:-12px;top:-8px;opacity:.07;pointer-events:none;filter:grayscale(1);}
+.ec-tipo{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.1);border-radius:7px;padding:3px 10px;font-size:.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--amarelo);margin-bottom:10px;}
+.ec-nome{font-family:'Fraunces',serif;font-size:clamp(1.7rem,6vw,2.4rem);font-weight:900;color:#fff;line-height:1;margin-bottom:7px;}
+.ec-perg{color:rgba(255,255,255,.65);font-size:.88rem;font-weight:500;line-height:1.4;}
+.opcoes{width:100%;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+.opcao-btn{width:100%;padding:13px 16px;border-radius:13px;border:2px solid var(--borda);background:var(--card);color:var(--texto);font-family:'DM Sans',sans-serif;font-size:.95rem;font-weight:600;cursor:pointer;text-align:left;display:flex;align-items:center;gap:12px;transition:all .18s;box-shadow:0 2px 6px rgba(10,31,92,.05);}
+.ob-l{width:28px;height:28px;border-radius:7px;background:var(--suave);display:flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:800;color:var(--azul);flex-shrink:0;transition:all .18s;}
+.opcao-btn:not(:disabled):hover{border-color:var(--azul2);transform:translateX(3px);}
+.opcao-btn:not(:disabled):hover .ob-l{background:var(--azul);color:var(--amarelo);}
+.opcao-btn.certa{border-color:var(--verde);background:#f0fdf5;animation:certaA .4s ease;}
+.opcao-btn.certa .ob-l{background:var(--verde);color:#fff;}
+.opcao-btn.errada{border-color:#e53935;background:#fff5f5;animation:erradaA .4s ease;}
+.opcao-btn.errada .ob-l{background:#e53935;color:#fff;}
+.opcao-btn.revelar{border-color:var(--verde);background:#f0fdf5;}
+.opcao-btn.revelar .ob-l{background:var(--verde);color:#fff;}
+.opcao-btn:disabled{cursor:default;}
+@keyframes certaA{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes erradaA{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.feedback{width:100%;padding:12px 15px;border-radius:11px;font-weight:600;font-size:.88rem;margin-bottom:10px;display:none;align-items:flex-start;gap:9px;animation:fade .25s ease;}
+.feedback.certa{display:flex;background:#f0fdf5;color:#166534;border-left:4px solid var(--verde);}
+.feedback.errada{display:flex;background:#fff5f5;color:#991b1b;border-left:4px solid #e53935;}
+.fb-ic{font-size:1.2rem;flex-shrink:0;}
+.fb-ct{display:flex;flex-direction:column;gap:3px;}
+.fb-main{font-weight:700;}
+.fb-curio{font-size:.78rem;font-weight:500;opacity:.85;line-height:1.4;}
+.btn-prox{width:100%;padding:13px;border-radius:13px;border:none;background:var(--azul);color:var(--amarelo);font-family:'DM Sans',sans-serif;font-size:.97rem;font-weight:700;cursor:pointer;display:none;transition:all .2s;box-shadow:0 5px 18px rgba(10,31,92,.22);}
+.btn-prox:hover{background:var(--azul2);transform:translateY(-2px);}
+
+/* ── TELA FIM ── */
+#tela-fim{background:var(--azul);align-items:center;justify-content:center;text-align:center;padding:40px 24px;overflow-y:auto;}
+.fim-aguard{font-size:2.5rem;margin-bottom:16px;animation:pulse 1.2s ease infinite;}
+.fim-titulo-aguard{font-family:'Fraunces',serif;font-size:1.6rem;font-weight:900;color:#fff;margin-bottom:8px;}
+.fim-sub-aguard{color:rgba(255,255,255,.5);font-size:.9rem;}
+.resultado-wrap{width:100%;max-width:380px;}
+.resultado-vencedor{font-size:5rem;margin-bottom:8px;animation:bounce 1s ease infinite;}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.resultado-titulo{font-family:'Fraunces',serif;font-size:clamp(2rem,7vw,2.8rem);font-weight:900;color:#fff;margin-bottom:4px;}
+.resultado-sub{color:var(--amarelo);font-size:1rem;font-weight:700;margin-bottom:24px;}
+.resultado-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+.res-card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px 12px;text-align:center;}
+.res-card.eu{border-color:var(--amarelo);background:rgba(245,197,24,.1);}
+.res-card.oponente{border-color:rgba(255,255,255,.2);}
+.res-card-nome{font-size:.7rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:6px;}
+.res-card-pts{font-family:'Fraunces',serif;font-size:2.4rem;font-weight:900;color:var(--amarelo);}
+.res-card.oponente .res-card-pts{color:#fff;}
+.res-card-acertos{font-size:.75rem;color:rgba(255,255,255,.4);margin-top:3px;}
+.btn-reiniciar{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:14px;border:none;background:var(--amarelo);color:var(--azul);font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:800;cursor:pointer;transition:all .2s;margin-bottom:10px;box-shadow:0 6px 20px rgba(245,197,24,.3);}
+.btn-reiniciar:hover{transform:translateY(-2px);}
+.btn-outline-w{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:transparent;color:rgba(255,255,255,.8);font-family:'DM Sans',sans-serif;font-size:.97rem;font-weight:700;cursor:pointer;transition:all .2s;}
+.btn-outline-w:hover{background:rgba(255,255,255,.07);color:#fff;}
+.combo-toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-16px);background:#1e293b;color:#fff;border-radius:12px;padding:10px 18px;font-size:.88rem;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 8px 28px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:all .3s;z-index:999;white-space:nowrap;}
+.combo-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="combo-toast" id="toast"><span id="t-icon">🔥</span><span id="t-txt"></span></div>
+
+<!-- TELA 1: ENTRADA -->
+<section class="tela ativa" id="tela-entrada">
+  <div class="logo">Geo<span>Quiz</span><br>Duelo</div>
+  <p class="logo-sub">⚔️ Modo Duelo em Tempo Real</p>
+  <div class="entrada-card">
+    <label class="flabel" for="inp-nome">Seu nome</label>
+    <input class="finput" id="inp-nome" type="text" placeholder="Digite seu nome..." maxlength="20" autocomplete="off">
+    <label class="flabel" for="inp-codigo">Código da sala</label>
+    <input class="finput codigo" id="inp-codigo" type="text" placeholder="XXXX" maxlength="4" autocomplete="off">
+    <button class="btn-verde" id="btn-entrar" onclick="entrarNaSala()">Entrar na Sala →</button>
+    <p class="msg-erro" id="msg-erro"></p>
+  </div>
+</section>
+
+<!-- TELA 2: AGUARDANDO -->
+<section class="tela" id="tela-aguardando">
+  <div class="aguard-icon">⏳</div>
+  <div class="aguard-titulo">Aguardando...</div>
+  <div class="aguard-sub">Sala criada! Compartilhe o código:</div>
+  <div class="sala-badge" id="badge-codigo">----</div>
+  <div class="jogadores-lista" id="jogadores-lista"></div>
+</section>
+
+<!-- TELA 3: JOGO -->
+<section class="tela" id="tela-jogo">
+  <div class="jogo-header">
+    <div class="jogo-logo-sm">🇧🇷 Geo<span>Quiz</span></div>
+    <div class="duelo-placar-header">
+      <div class="dph-jogador">
+        <div class="dph-nome" id="dph-nome-eu">Você</div>
+        <div class="dph-pts" id="dph-pts-eu">0</div>
+      </div>
+      <div class="dph-vs">VS</div>
+      <div class="dph-jogador">
+        <div class="dph-nome" id="dph-nome-op">Oponente</div>
+        <div class="dph-pts" id="dph-pts-op">0</div>
+      </div>
+    </div>
+  </div>
+  <div class="prog-wrapper"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+
+  <div class="jogo-body">
+    <div class="q-pill" id="q-pill">Questão 1 de 10</div>
+    <div class="timer-wrap">
+      <span class="timer-label">Tempo</span>
+      <div class="timer-bg"><div class="timer-fill" id="t-bar" style="width:100%"></div></div>
+      <span class="timer-num" id="t-num">15</span>
+    </div>
+    <div class="estado-card">
+      <div class="ec-tipo" id="ec-tipo">🏷️ Sigla</div>
+      <div class="ec-nome" id="ec-nome">Estado</div>
+      <div class="ec-perg" id="ec-perg">Qual a sigla?</div>
+    </div>
+    <div class="opcoes" id="opcoes"></div>
+    <div class="feedback" id="feedback">
+      <span class="fb-ic" id="fb-ic"></span>
+      <div class="fb-ct"><span class="fb-main" id="fb-main"></span><span class="fb-curio" id="fb-curio"></span></div>
+    </div>
+    <button class="btn-prox" id="btn-prox" onclick="proximaPergunta()">Próxima →</button>
+  </div>
+</section>
+
+<!-- TELA 4: FIM -->
+<section class="tela" id="tela-fim">
+  <!-- preenchida dinamicamente -->
+</section>
+
+<script type="module">
+import { initializeApp }         from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, get, update, onValue, push, remove }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+/* ── FIREBASE ── */
+const app = initializeApp({
+  apiKey:"AIzaSyBZY3B9gRu_7r-Sk3VYVCrOrij-Ca6TMSs",
+  authDomain:"geoquiz-brasil.firebaseapp.com",
+  databaseURL:"https://geoquiz-brasil-default-rtdb.firebaseio.com",
+  projectId:"geoquiz-brasil",
+  storageBucket:"geoquiz-brasil.firebasestorage.app",
+  messagingSenderId:"714007487690",
+  appId:"1:714007487690:web:88323c8e6dace9511f8033"
+});
+const db = getDatabase(app);
+
+/* ── DADOS ── */
+const ESTADOS = [
+  {nome:"Acre",sigla:"AC",capital:"Rio Branco",regiao:"Norte",curio:"O Acre tem mais da metade do território coberto por floresta amazônica."},
+  {nome:"Alagoas",sigla:"AL",capital:"Maceió",regiao:"Nordeste",curio:"Alagoas possui a Lagoa Mundaú, uma das maiores lagoas costeiras do Brasil."},
+  {nome:"Amapá",sigla:"AP",capital:"Macapá",regiao:"Norte",curio:"O Amapá é cortado pela linha do Equador."},
+  {nome:"Amazonas",sigla:"AM",capital:"Manaus",regiao:"Norte",curio:"O Amazonas é maior que muitos países europeus."},
+  {nome:"Bahia",sigla:"BA",capital:"Salvador",regiao:"Nordeste",curio:"A Bahia foi a primeira capital do Brasil colonial."},
+  {nome:"Ceará",sigla:"CE",capital:"Fortaleza",regiao:"Nordeste",curio:"Fortaleza é uma das cidades mais populosas do Nordeste."},
+  {nome:"Distrito Federal",sigla:"DF",capital:"Brasília",regiao:"Centro-Oeste",curio:"Brasília foi inaugurada em 1960 e é uma das capitais mais jovens do mundo."},
+  {nome:"Espírito Santo",sigla:"ES",capital:"Vitória",regiao:"Sudeste",curio:"O Espírito Santo é o maior produtor de café do Brasil."},
+  {nome:"Goiás",sigla:"GO",capital:"Goiânia",regiao:"Centro-Oeste",curio:"Goiás abriga a Chapada dos Veadeiros, Patrimônio da Humanidade."},
+  {nome:"Maranhão",sigla:"MA",capital:"São Luís",regiao:"Nordeste",curio:"São Luís foi a única capital do Brasil fundada pelos franceses."},
+  {nome:"Mato Grosso",sigla:"MT",capital:"Cuiabá",regiao:"Centro-Oeste",curio:"Mato Grosso abriga o Pantanal, a maior planície alagável do mundo."},
+  {nome:"Mato Grosso do Sul",sigla:"MS",capital:"Campo Grande",regiao:"Centro-Oeste",curio:"Campo Grande é chamada de 'Cidade Morena' pela cor do solo."},
+  {nome:"Minas Gerais",sigla:"MG",capital:"Belo Horizonte",regiao:"Sudeste",curio:"Minas Gerais tem 853 municípios — o maior número do Brasil."},
+  {nome:"Pará",sigla:"PA",capital:"Belém",regiao:"Norte",curio:"O Pará tem a maior ilha fluvial do mundo: a Ilha do Marajó."},
+  {nome:"Paraíba",sigla:"PB",capital:"João Pessoa",regiao:"Nordeste",curio:"João Pessoa é o ponto mais oriental das Américas."},
+  {nome:"Paraná",sigla:"PR",capital:"Curitiba",regiao:"Sul",curio:"O Paraná abriga as Cataratas do Iguaçu, Maravilha da Natureza."},
+  {nome:"Pernambuco",sigla:"PE",capital:"Recife",regiao:"Nordeste",curio:"Recife é chamada de 'Veneza Brasileira' por seus rios e pontes."},
+  {nome:"Piauí",sigla:"PI",capital:"Teresina",regiao:"Nordeste",curio:"O Piauí é o único estado do Nordeste sem litoral atlântico principal."},
+  {nome:"Rio de Janeiro",sigla:"RJ",capital:"Rio de Janeiro",regiao:"Sudeste",curio:"O Rio foi capital do Brasil por 197 anos."},
+  {nome:"Rio Grande do Norte",sigla:"RN",capital:"Natal",regiao:"Nordeste",curio:"Natal tem um dos maiores campos de dunas do mundo em área urbana."},
+  {nome:"Rio Grande do Sul",sigla:"RS",capital:"Porto Alegre",regiao:"Sul",curio:"O RS tem a maior produção de uvas do Brasil."},
+  {nome:"Rondônia",sigla:"RO",capital:"Porto Velho",regiao:"Norte",curio:"Rondônia foi criada como estado apenas em 1981."},
+  {nome:"Roraima",sigla:"RR",capital:"Boa Vista",regiao:"Norte",curio:"Roraima é o estado mais ao norte do Brasil."},
+  {nome:"Santa Catarina",sigla:"SC",capital:"Florianópolis",regiao:"Sul",curio:"Florianópolis fica em uma ilha, conhecida como 'Ilha da Magia'."},
+  {nome:"São Paulo",sigla:"SP",capital:"São Paulo",regiao:"Sudeste",curio:"São Paulo é a maior cidade da América do Sul."},
+  {nome:"Sergipe",sigla:"SE",capital:"Aracaju",regiao:"Nordeste",curio:"Sergipe é o menor estado do Brasil em área territorial."},
+  {nome:"Tocantins",sigla:"TO",capital:"Palmas",regiao:"Norte",curio:"Tocantins é um dos estados mais novos, criado em 1988."},
+];
+const MODOS_CFG = {
+  sigla:  {label:"🏷️ Sigla",  perg:n=>`Qual é a <strong>sigla</strong> de ${n}?`,   resp:e=>e.sigla},
+  capital:{label:"🏛️ Capital",perg:n=>`Qual é a <strong>capital</strong> de ${n}?`, resp:e=>e.capital},
+  regiao: {label:"🗺️ Região", perg:n=>`Em qual <strong>região</strong> fica ${n}?`,  resp:e=>e.regiao},
+};
+
+/* ── ESTADO ── */
+let meuNome='', meuId='', salaId='', oponenteId='';
+let perguntas=[], idxAtual=0, respondeu=false;
+let pontos=0, acertos=0, combo=0, maxCombo=0;
+let timerQ=null, timerTotal=null, tempoQ=15, tempoTotal=0;
+let ouvintesSala=[], ouvintesJogo=[];
+const TOTAL=10;
+
+/* ── UTILITÁRIOS ── */
+function irTela(id){document.querySelectorAll('.tela').forEach(t=>t.classList.remove('ativa'));document.getElementById(id).classList.add('ativa');window.scrollTo(0,0);}
+function shuffle(a){return[...a].sort(()=>Math.random()-.5);}
+function fmt(s){return`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
+let toastT=null;
+function toast(ic,txt){const el=document.getElementById('toast');document.getElementById('t-icon').textContent=ic;document.getElementById('t-txt').textContent=txt;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('show'),2200);}
+
+/* ── SOM ── */
+let actx=null;
+function som(tipo){
+  try{
+    if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();
+    const o=actx.createOscillator(),g=actx.createGain();
+    o.connect(g);g.connect(actx.destination);
+    const t=actx.currentTime;
+    if(tipo==='c'){o.frequency.setValueAtTime(523,t);o.frequency.setValueAtTime(784,t+.1);g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.start(t);o.stop(t+.4);}
+    else if(tipo==='e'){o.type='sawtooth';o.frequency.setValueAtTime(220,t);o.frequency.setValueAtTime(160,t+.15);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.4);o.start(t);o.stop(t+.4);}
+    else if(tipo==='t'){o.frequency.value=440;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.start(t);o.stop(t+.12);}
+  }catch(e){}
+}
+
+/* ── ENTRAR NA SALA ── */
+window.entrarNaSala = async function(){
+  const nome=document.getElementById('inp-nome').value.trim();
+  const cod=document.getElementById('inp-codigo').value.trim().toUpperCase();
+  const err=document.getElementById('msg-erro');
+  if(!nome){err.textContent='Digite seu nome!';err.style.display='block';return;}
+  if(cod.length!==4){err.textContent='Código deve ter 4 letras!';err.style.display='block';return;}
+  err.style.display='none';
+  document.getElementById('btn-entrar').disabled=true;
+  document.getElementById('btn-entrar').textContent='Entrando...';
+
+  meuNome=nome; salaId=cod;
+  const salaRef=ref(db,`salas/${salaId}`);
+  const snap=await get(salaRef);
+
+  if(!snap.exists()){err.textContent='Sala não encontrada!';err.style.display='block';document.getElementById('btn-entrar').disabled=false;document.getElementById('btn-entrar').textContent='Entrar na Sala →';return;}
+
+  const sala=snap.val();
+  const jogadores=sala.jogadores||{};
+  const ids=Object.keys(jogadores);
+
+  if(ids.length>=2 && !ids.find(id=>jogadores[id].nome===meuNome)){
+    err.textContent='Sala cheia!';err.style.display='block';
+    document.getElementById('btn-entrar').disabled=false;
+    document.getElementById('btn-entrar').textContent='Entrar na Sala →';
+    return;
+  }
+
+  // Gera meu ID ou reutiliza
+  const existente=ids.find(id=>jogadores[id].nome===meuNome);
+  meuId=existente||push(ref(db,`salas/${salaId}/jogadores`)).key;
+  await set(ref(db,`salas/${salaId}/jogadores/${meuId}`),{nome:meuNome,pontos:0,acertos:0,pronto:false,idx:-1});
+
+  document.getElementById('badge-codigo').textContent=salaId;
+  irTela('tela-aguardando');
+  ouvirSala();
+};
+
+/* ── OUVIR SALA ── */
+function ouvirSala(){
+  const r=ref(db,`salas/${salaId}`);
+  const unsub=onValue(r,snap=>{
+    if(!snap.exists())return;
+    const sala=snap.val();
+    const jogs=sala.jogadores||{};
+    renderJogadoresAguardando(jogs);
+
+    // Identificar oponente
+    const ids=Object.keys(jogs);
+    oponenteId=ids.find(id=>id!==meuId)||'';
+
+    // Jogo iniciado pelo professor
+    if(sala.status==='jogando' && sala.perguntas){
+      perguntas=sala.perguntas;
+      idxAtual=0; pontos=0; acertos=0; combo=0; maxCombo=0; respondeu=false;
+      unsub(); // para de ouvir sala
+      iniciarJogo(jogs);
+    }
+  });
+  ouvintesSala.push(unsub);
+}
+
+function renderJogadoresAguardando(jogs){
+  const lista=document.getElementById('jogadores-lista');
+  lista.innerHTML='';
+  Object.entries(jogs).forEach(([id,j])=>{
+    const eu=id===meuId;
+    lista.innerHTML+=`
+      <div class="jogador-item ${eu?'eu':'oponente'} ${!eu&&j.nome?'conectado':''}">
+        <div class="ji-avatar">${j.nome?j.nome[0].toUpperCase():'?'}</div>
+        <div class="ji-nome">${j.nome||'Aguardando...'} ${eu?'(você)':''}</div>
+        <div class="ji-status">${!eu?(j.nome?'✓ conectado':'aguardando...'):'você'}</div>
+      </div>`;
+  });
+  if(Object.keys(jogs).length<2){
+    lista.innerHTML+=`<div class="jogador-item oponente"><div class="ji-avatar">?</div><div class="ji-nome">Aguardando oponente...</div><div class="ji-status">—</div></div>`;
+  }
+}
+
+/* ── INICIAR JOGO ── */
+function iniciarJogo(jogs){
+  // Atualiza nomes no header
+  const op=jogs[oponenteId];
+  document.getElementById('dph-nome-eu').textContent=meuNome.split(' ')[0];
+  document.getElementById('dph-nome-op').textContent=op?op.nome.split(' ')[0]:'Oponente';
+  irTela('tela-jogo');
+  ouvirPlacar();
+  renderPergunta();
+  // Timer total
+  timerTotal=setInterval(()=>{tempoTotal++;},1000);
+}
+
+/* ── OUVIR PLACAR OPONENTE ── */
+function ouvirPlacar(){
+  if(!oponenteId)return;
+  const r=ref(db,`salas/${salaId}/jogadores/${oponenteId}`);
+  const unsub=onValue(r,snap=>{
+    if(!snap.exists())return;
+    const d=snap.val();
+    document.getElementById('dph-pts-op').textContent=d.pontos||0;
+  });
+  ouvintesJogo.push(unsub);
+
+  // Ouvir fim de jogo
+  const r2=ref(db,`salas/${salaId}/status`);
+  const unsub2=onValue(r2,snap=>{
+    if(snap.val()==='fim') mostrarFim();
+  });
+  ouvintesJogo.push(unsub2);
+}
+
+/* ── RENDER PERGUNTA ── */
+function renderPergunta(){
+  if(idxAtual>=perguntas.length){encerrarMeuJogo();return;}
+  const {estado,modo}=perguntas[idxAtual];
+  const cfg=MODOS_CFG[modo];
+  respondeu=false;
+
+  document.getElementById('q-pill').textContent=`Questão ${idxAtual+1} de ${TOTAL}`;
+  document.getElementById('prog-fill').style.width=(idxAtual/TOTAL*100)+'%';
+  document.getElementById('ec-tipo').innerHTML=cfg.label;
+  document.getElementById('ec-nome').textContent=estado.nome;
+  document.getElementById('ec-perg').innerHTML=cfg.perg(estado.nome);
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('btn-prox').style.display='none';
+
+  // Opções
+  let pool;
+  if(modo==='regiao') pool=["Norte","Nordeste","Centro-Oeste","Sudeste","Sul"].filter(r=>r!==cfg.resp(estado));
+  else pool=shuffle(ESTADOS.filter(e=>e.sigla!==estado.sigla).map(cfg.resp));
+  const opcoes=shuffle([cfg.resp(estado),...pool.slice(0,3)]);
+  const letras=['A','B','C','D'];
+  const lista=document.getElementById('opcoes');
+  lista.innerHTML='';
+  opcoes.forEach((op,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opcao-btn';
+    btn.innerHTML=`<span class="ob-l">${letras[i]}</span>${op}`;
+    btn.onclick=()=>checar(btn,op,cfg.resp(estado),estado);
+    lista.appendChild(btn);
+  });
+  iniciarTimer();
+}
+
+/* ── TIMER ── */
+function iniciarTimer(){
+  clearInterval(timerQ); tempoQ=15; atualizarTimerBar();
+  timerQ=setInterval(()=>{
+    tempoQ--;atualizarTimerBar();
+    if(tempoQ<=5&&tempoQ>0)som('t');
+    if(tempoQ<=0){clearInterval(timerQ);if(!respondeu)tempoEsgotado();}
+  },1000);
+}
+function atualizarTimerBar(){
+  const pct=(tempoQ/15)*100;
+  const bar=document.getElementById('t-bar'),num=document.getElementById('t-num');
+  bar.style.width=pct+'%';
+  const u=tempoQ<=5;
+  bar.className='timer-fill'+(u?' urg':'');
+  num.className='timer-num'+(u?' urg':'');
+  num.textContent=tempoQ;
+}
+function tempoEsgotado(){
+  if(respondeu)return; respondeu=true;
+  clearInterval(timerQ);
+  document.querySelectorAll('.opcao-btn').forEach(b=>b.disabled=true);
+  const {estado,modo}=perguntas[idxAtual];
+  const correta=MODOS_CFG[modo].resp(estado);
+  combo=0;
+  const fb=document.getElementById('feedback');
+  fb.className='feedback errada';
+  document.getElementById('fb-ic').textContent='⏰';
+  document.getElementById('fb-main').textContent=`Tempo! Resposta: ${correta}`;
+  document.getElementById('fb-curio').textContent='💡 '+estado.curio;
+  document.querySelectorAll('.opcao-btn').forEach(b=>{if(b.textContent.includes(correta))b.classList.add('revelar');});
+  document.getElementById('btn-prox').style.display='block';
+  publicarPlacar();
+  som('e');
+}
+
+/* ── CHECAR ── */
+function checar(btn,escolha,correta,estado){
+  if(respondeu)return;
+  respondeu=true;
+  clearInterval(timerQ);
+  document.querySelectorAll('.opcao-btn').forEach(b=>b.disabled=true);
+  const fb=document.getElementById('feedback');
+  if(escolha===correta){
+    btn.classList.add('certa');
+    const bonus=combo>=2?Math.min(combo,5)*2:0;
+    pontos+=10+bonus; acertos++; combo++;
+    if(combo>maxCombo)maxCombo=combo;
+    fb.className='feedback certa';
+    document.getElementById('fb-ic').textContent='✅';
+    document.getElementById('fb-main').textContent=bonus?`Correto! +${10+bonus} pts (combo x${combo})`:'Correto! +10 pts';
+    if(combo>=3)toast('🔥',`Combo x${combo}!`);
+    som('c');
+  } else {
+    btn.classList.add('errada'); combo=0;
+    document.querySelectorAll('.opcao-btn').forEach(b=>{if(b.textContent.includes(correta))b.classList.add('revelar');});
+    fb.className='feedback errada';
+    document.getElementById('fb-ic').textContent='❌';
+    document.getElementById('fb-main').textContent=`Errado! Era: ${correta}`;
+    som('e');
+  }
+  document.getElementById('fb-curio').textContent='💡 '+estado.curio;
+  document.getElementById('dph-pts-eu').textContent=pontos;
+  document.getElementById('btn-prox').style.display='block';
+  publicarPlacar();
+}
+
+/* ── PUBLICAR PLACAR ── */
+async function publicarPlacar(){
+  await update(ref(db,`salas/${salaId}/jogadores/${meuId}`),{pontos,acertos,idx:idxAtual});
+}
+
+window.proximaPergunta=function(){idxAtual++;renderPergunta();};
+
+/* ── ENCERRAR MEU JOGO ── */
+async function encerrarMeuJogo(){
+  clearInterval(timerQ); clearInterval(timerTotal);
+  await update(ref(db,`salas/${salaId}/jogadores/${meuId}`),{pontos,acertos,idx:TOTAL,finalizado:true});
+  // Verificar se os dois finalizaram
+  const snap=await get(ref(db,`salas/${salaId}/jogadores`));
+  const jogs=snap.val()||{};
+  const todos=Object.values(jogs).every(j=>j.finalizado);
+  if(todos) await update(ref(db,`salas/${salaId}`),{status:'fim'});
+}
+
+/* ── MOSTRAR FIM ── */
+async function mostrarFim(){
+  ouvintesJogo.forEach(u=>u());
+  const snap=await get(ref(db,`salas/${salaId}/jogadores`));
+  const jogs=snap.val()||{};
+  const eu=jogs[meuId]||{pontos:0,acertos:0};
+  const op=jogs[oponenteId]||{pontos:0,acertos:0};
+  const euGanhou=eu.pontos>op.pontos;
+  const empate=eu.pontos===op.pontos;
+
+  const fim=document.getElementById('tela-fim');
+  fim.innerHTML=`
+    <div class="resultado-wrap">
+      <div class="resultado-vencedor">${empate?'🤝':euGanhou?'🏆':'😢'}</div>
+      <h2 class="resultado-titulo">${empate?'Empate!':euGanhou?'Você venceu!':'Você perdeu!'}</h2>
+      <p class="resultado-sub">${empate?'Foi muito justo!':euGanhou?'Parabéns, ${meuNome}!':'Tente novamente!'}</p>
+      <div class="resultado-cards">
+        <div class="res-card eu">
+          <div class="res-card-nome">Você</div>
+          <div class="res-card-pts">${eu.pontos}</div>
+          <div class="res-card-acertos">${eu.acertos} acertos</div>
+        </div>
+        <div class="res-card oponente">
+          <div class="res-card-nome">${op.nome||'Oponente'}</div>
+          <div class="res-card-pts">${op.pontos}</div>
+          <div class="res-card-acertos">${op.acertos} acertos</div>
+        </div>
+      </div>
+      <button class="btn-reiniciar" onclick="location.reload()">🔄 Jogar Novamente</button>
+      <button class="btn-outline-w" onclick="location.href='quiz-estados-brasil.html'">🏠 Ir para o Quiz Solo</button>
+    </div>`;
+  irTela('tela-fim');
+}
+
+// Enter no código
+document.getElementById('inp-codigo').addEventListener('keydown',e=>{if(e.key==='Enter')entrarNaSala();});
+document.getElementById('inp-codigo').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase();});
+
+// Auto-preenche o código se veio via QR Code (?codigo=XXXX)
+const params = new URLSearchParams(location.search);
+const codigoUrl = params.get('codigo');
+if(codigoUrl){
+  document.getElementById('inp-codigo').value = codigoUrl.toUpperCase();
+  document.getElementById('inp-nome').focus();
+}
+
+</script>
+</body>
+</html>

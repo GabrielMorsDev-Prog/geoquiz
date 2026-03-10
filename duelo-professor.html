@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GeoQuiz Duelo — Professor / Telão</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--azul:#0a1f5c;--azul2:#1a3a8f;--verde:#00a651;--amarelo:#f5c518;--bg:#0a1f5c;--card:rgba(255,255,255,.06);--borda:rgba(255,255,255,.12);}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'DM Sans',sans-serif;background:var(--bg);color:#fff;overflow-x:hidden;}
+body{background:linear-gradient(160deg,#0a1f5c 0%,#0d2970 60%,#051540 100%);min-height:100vh;}
+
+/* Padrão de fundo */
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(245,197,24,.07) 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(0,166,81,.08) 0%,transparent 50%);pointer-events:none;}
+
+.tela{display:none;min-height:100vh;animation:fade .4s ease both;}
+.tela.ativa{display:flex;flex-direction:column;}
+@keyframes fade{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── TELA SETUP ── */
+#tela-setup{align-items:center;justify-content:center;text-align:center;padding:40px 24px;}
+.setup-logo{font-family:'Fraunces',serif;font-size:clamp(2.5rem,8vw,5rem);font-weight:900;color:#fff;line-height:.9;margin-bottom:8px;}
+.setup-logo span{color:var(--amarelo);}
+.setup-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:30px;padding:6px 18px;font-size:.75rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--amarelo);margin-bottom:32px;}
+.setup-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:32px 28px;width:100%;max-width:460px;backdrop-filter:blur(10px);margin-bottom:0;}
+.s-label{display:block;font-size:.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.45);margin-bottom:10px;text-align:left;}
+.s-modos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:22px;}
+.s-modo{padding:12px 10px;border-radius:12px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:rgba(255,255,255,.6);font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s;text-align:center;}
+.s-modo .mi{font-size:1.3rem;display:block;margin-bottom:3px;}
+.s-modo.sel{background:var(--amarelo);border-color:var(--amarelo);color:var(--azul);}
+.s-modo:not(.sel):hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;}
+.btn-criar{width:100%;padding:16px;border-radius:14px;border:none;background:var(--verde);color:#fff;font-family:'DM Sans',sans-serif;font-size:1.1rem;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 8px 24px rgba(0,166,81,.3);}
+.btn-criar:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(0,166,81,.4);}
+
+/* ── TELA AGUARDANDO ── */
+#tela-aguardando{align-items:center;justify-content:center;text-align:center;padding:40px 24px;}
+.aw-titulo{font-family:'Fraunces',serif;font-size:clamp(1.8rem,5vw,3rem);font-weight:900;color:#fff;margin-bottom:8px;}
+.aw-sub{color:rgba(255,255,255,.5);font-size:1rem;margin-bottom:28px;}
+.codigo-grande{font-family:'Fraunces',serif;font-size:clamp(4rem,15vw,8rem);font-weight:900;color:var(--amarelo);letter-spacing:20px;line-height:1;margin-bottom:8px;text-shadow:0 0 60px rgba(245,197,24,.3);}
+.codigo-hint{color:rgba(255,255,255,.35);font-size:.82rem;font-weight:600;letter-spacing:1px;margin-bottom:36px;}
+.jogadores-aw{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:36px;}
+.jaw-card{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:20px 24px;min-width:160px;text-align:center;transition:all .3s;}
+.jaw-card.conectado{border-color:var(--verde);background:rgba(0,166,81,.1);}
+.jaw-avatar{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.1);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900;color:rgba(255,255,255,.3);transition:all .3s;}
+.jaw-card.conectado .jaw-avatar{background:var(--amarelo);color:var(--azul);}
+.jaw-nome{color:#fff;font-weight:700;font-size:.95rem;margin-bottom:4px;}
+.jaw-status{font-size:.75rem;font-weight:600;color:rgba(255,255,255,.35);}
+.jaw-card.conectado .jaw-status{color:#4ade80;}
+.btn-iniciar{padding:18px 48px;border-radius:16px;border:none;background:var(--amarelo);color:var(--azul);font-family:'DM Sans',sans-serif;font-size:1.1rem;font-weight:800;cursor:pointer;transition:all .2s;box-shadow:0 8px 24px rgba(245,197,24,.3);}
+.btn-iniciar:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(245,197,24,.4);}
+.btn-iniciar:disabled{opacity:.4;cursor:not-allowed;transform:none;}
+
+/* ── QR CODE ── */
+.aw-layout{display:flex;align-items:center;justify-content:center;gap:48px;flex-wrap:wrap;margin-bottom:36px;}
+.qr-wrap{background:#fff;border-radius:20px;padding:16px;box-shadow:0 0 40px rgba(245,197,24,.2);display:flex;flex-direction:column;align-items:center;gap:10px;}
+.qr-canvas{border-radius:8px;display:block;}
+.qr-label{font-size:.72rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#888;}
+.aw-direita{display:flex;flex-direction:column;align-items:center;text-align:center;}
+.aw-instrucao{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 18px;margin-bottom:14px;max-width:340px;}
+.ai-num{width:28px;height:28px;border-radius:50%;background:var(--amarelo);color:var(--azul);font-weight:900;font-size:.85rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ai-txt{color:rgba(255,255,255,.7);font-size:.85rem;font-weight:500;text-align:left;line-height:1.3;}
+
+/* ── TELA JOGO (TELÃO) ── */
+#tela-jogo{padding:0;}
+.telaojogo-inner{display:flex;flex-direction:column;min-height:100vh;}
+
+/* Header telão */
+.telao-header{background:rgba(0,0,0,.2);border-bottom:1px solid rgba(255,255,255,.08);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.th-logo{font-family:'Fraunces',serif;font-size:1.4rem;font-weight:900;color:#fff;}
+.th-logo span{color:var(--amarelo);}
+.th-questao{font-size:.82rem;font-weight:700;color:rgba(255,255,255,.45);letter-spacing:2px;text-transform:uppercase;}
+.th-timer{display:flex;align-items:center;gap:8px;}
+.th-timer-num{font-family:'Fraunces',serif;font-size:2.2rem;font-weight:900;color:var(--amarelo);min-width:44px;text-align:right;transition:color .3s;}
+.th-timer-num.urg{color:#f87171;animation:blink .5s ease infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.th-timer-bar{width:80px;height:6px;background:rgba(255,255,255,.1);border-radius:6px;overflow:hidden;}
+.th-timer-fill{height:100%;background:var(--amarelo);border-radius:6px;transition:width .9s linear,background .3s;}
+.th-timer-fill.urg{background:#f87171;}
+
+.prog-wrapper{height:5px;background:rgba(255,255,255,.08);}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--verde),var(--amarelo));transition:width .5s;}
+
+/* Área principal do telão: pergunta + placar lado a lado */
+.telao-body{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;}
+
+/* Coluna esquerda — pergunta */
+.telao-pergunta{padding:32px 28px;display:flex;flex-direction:column;justify-content:center;border-right:1px solid rgba(255,255,255,.06);}
+.tp-tipo{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.1);border-radius:8px;padding:5px 14px;font-size:.72rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--amarelo);margin-bottom:16px;align-self:flex-start;}
+.tp-estado{font-family:'Fraunces',serif;font-size:clamp(2.4rem,5vw,4.5rem);font-weight:900;color:#fff;line-height:.95;margin-bottom:14px;}
+.tp-perg{color:rgba(255,255,255,.6);font-size:clamp(.95rem,1.8vw,1.3rem);font-weight:500;line-height:1.5;margin-bottom:28px;}
+.tp-opcoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.tp-opcao{padding:12px 16px;border-radius:12px;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff;font-size:clamp(.82rem,1.5vw,1rem);font-weight:600;display:flex;align-items:center;gap:10px;transition:all .3s;}
+.tp-opcao .tpo-l{width:28px;height:28px;border-radius:7px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:800;flex-shrink:0;}
+.tp-opcao.certa{border-color:var(--verde);background:rgba(0,166,81,.15);}
+.tp-opcao.certa .tpo-l{background:var(--verde);}
+.tp-opcao.errada{border-color:rgba(229,57,53,.5);opacity:.5;}
+
+/* Coluna direita — placar ao vivo */
+.telao-placar{padding:32px 28px;display:flex;flex-direction:column;justify-content:center;}
+.tplacar-titulo{font-size:.72rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.35);margin-bottom:20px;}
+
+.jogador-placar-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:20px;padding:22px 20px;margin-bottom:14px;display:flex;align-items:center;gap:16px;transition:all .4s;position:relative;overflow:hidden;}
+.jogador-placar-card::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.02));pointer-events:none;}
+.jogador-placar-card.lider{border-color:var(--amarelo);background:rgba(245,197,24,.08);box-shadow:0 0 30px rgba(245,197,24,.1);}
+.jpc-pos{font-family:'Fraunces',serif;font-size:1.8rem;font-weight:900;color:rgba(255,255,255,.2);width:32px;flex-shrink:0;text-align:center;}
+.jogador-placar-card.lider .jpc-pos{color:var(--amarelo);}
+.jpc-avatar{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900;color:rgba(255,255,255,.4);flex-shrink:0;}
+.jogador-placar-card.lider .jpc-avatar{background:var(--amarelo);color:var(--azul);}
+.jpc-info{flex:1;}
+.jpc-nome{color:#fff;font-weight:700;font-size:1.1rem;}
+.jpc-sub{color:rgba(255,255,255,.35);font-size:.78rem;margin-top:3px;}
+.jpc-pts{text-align:right;}
+.jpc-pts-num{font-family:'Fraunces',serif;font-size:2.4rem;font-weight:900;color:var(--amarelo);display:block;line-height:1;}
+.jpc-pts-label{font-size:.65rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.3);}
+
+/* Barra de progresso por jogador */
+.jpc-barra-wrap{margin-top:10px;}
+.jpc-barra{height:5px;background:rgba(255,255,255,.08);border-radius:6px;overflow:hidden;}
+.jpc-barra-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--verde),var(--amarelo));transition:width .6s ease;}
+
+/* Curiosidade no rodapé */
+.telao-footer{background:rgba(0,0,0,.2);border-top:1px solid rgba(255,255,255,.06);padding:12px 28px;display:none;align-items:center;gap:12px;}
+.telao-footer.visivel{display:flex;}
+.tf-icon{font-size:1.3rem;flex-shrink:0;}
+.tf-txt{color:rgba(255,255,255,.6);font-size:.9rem;line-height:1.4;}
+.tf-txt strong{color:#fff;}
+
+/* ── TELA FIM ── */
+#tela-fim{align-items:center;justify-content:center;text-align:center;padding:40px 24px;overflow-y:auto;}
+.fim-wrap{width:100%;max-width:640px;}
+.fim-trofeu{font-size:6rem;margin-bottom:10px;animation:bounce 1s ease infinite;}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.fim-titulo{font-family:'Fraunces',serif;font-size:clamp(2.5rem,8vw,4.5rem);font-weight:900;color:#fff;margin-bottom:4px;}
+.fim-sub{color:var(--amarelo);font-size:1.1rem;font-weight:700;margin-bottom:32px;}
+.fim-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px;}
+.fim-card{border-radius:20px;padding:24px 18px;text-align:center;}
+.fim-card.primeiro{background:rgba(245,197,24,.15);border:2px solid var(--amarelo);}
+.fim-card.segundo{background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.15);}
+.fc-medalha{font-size:2.5rem;margin-bottom:8px;}
+.fc-nome{color:#fff;font-weight:700;font-size:1.1rem;margin-bottom:4px;}
+.fc-pts{font-family:'Fraunces',serif;font-size:3rem;font-weight:900;color:var(--amarelo);display:block;line-height:1;}
+.fim-card.segundo .fc-pts{color:#fff;}
+.fc-acertos{color:rgba(255,255,255,.4);font-size:.82rem;margin-top:4px;}
+.btn-nova-sala{padding:16px 40px;border-radius:14px;border:none;background:var(--verde);color:#fff;font-family:'DM Sans',sans-serif;font-size:1.1rem;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 8px 24px rgba(0,166,81,.3);margin-bottom:12px;}
+.btn-nova-sala:hover{transform:translateY(-2px);}
+.btn-ow{padding:14px 36px;border-radius:14px;border:2px solid rgba(255,255,255,.2);background:transparent;color:rgba(255,255,255,.8);font-family:'DM Sans',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:all .2s;}
+.btn-ow:hover{background:rgba(255,255,255,.07);color:#fff;}
+
+@media(max-width:700px){
+  .telao-body{grid-template-columns:1fr;grid-template-rows:auto auto;}
+  .telao-pergunta{border-right:none;border-bottom:1px solid rgba(255,255,255,.06);}
+}
+</style>
+</head>
+<body>
+
+<!-- TELA 1: SETUP -->
+<section class="tela ativa" id="tela-setup">
+  <div class="setup-badge">👨‍🏫 Painel do Professor</div>
+  <div class="setup-logo">Geo<span>Quiz</span><br>Duelo</div>
+  <br>
+  <div class="setup-card">
+    <label class="s-label">Modo da rodada</label>
+    <div class="s-modos">
+      <div class="s-modo sel" data-modo="sigla"   onclick="selModo(this)"><span class="mi">🏷️</span>Sigla</div>
+      <div class="s-modo"     data-modo="capital" onclick="selModo(this)"><span class="mi">🏛️</span>Capital</div>
+      <div class="s-modo"     data-modo="regiao"  onclick="selModo(this)"><span class="mi">🗺️</span>Região</div>
+      <div class="s-modo"     data-modo="misto"   onclick="selModo(this)"><span class="mi">🎲</span>Misto</div>
+    </div>
+    <button class="btn-criar" onclick="criarSala()">⚡ Criar Sala</button>
+  </div>
+</section>
+
+<!-- TELA 2: AGUARDANDO JOGADORES -->
+<section class="tela" id="tela-aguardando" style="align-items:center;justify-content:center;text-align:center;padding:32px 24px;">
+  <div class="aw-titulo">Sala criada! 🎉</div>
+  <div class="aw-sub">Alunos escaneiam o QR Code ou digitam o código no celular</div>
+
+  <div class="aw-layout">
+    <!-- QR Code -->
+    <div class="qr-wrap">
+      <div id="qr-div" style="width:200px;height:200px;border-radius:8px;overflow:hidden;"></div>
+      <div class="qr-label">📱 Aponte a câmera</div>
+    </div>
+
+    <!-- Direita: código + instruções -->
+    <div class="aw-direita">
+      <div class="codigo-grande" id="aw-codigo">----</div>
+      <p class="codigo-hint" style="margin-bottom:20px;">Código da sala · válido por 30 min</p>
+
+      <div class="aw-instrucao">
+        <div class="ai-num">1</div>
+        <div class="ai-txt">Abra o arquivo <strong>duelo-aluno.html</strong> no celular</div>
+      </div>
+      <div class="aw-instrucao">
+        <div class="ai-num">2</div>
+        <div class="ai-txt">Escaneie o QR Code <strong>ou</strong> digite o código acima</div>
+      </div>
+      <div class="aw-instrucao">
+        <div class="ai-num">3</div>
+        <div class="ai-txt">Aguarde os dois conectarem e clique <strong>Iniciar Duelo</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status dos jogadores -->
+  <div class="jogadores-aw" id="jogadores-aw">
+    <div class="jaw-card" id="jcard-0">
+      <div class="jaw-avatar">?</div>
+      <div class="jaw-nome">Jogador 1</div>
+      <div class="jaw-status">Aguardando...</div>
+    </div>
+    <div class="jaw-card" id="jcard-1">
+      <div class="jaw-avatar">?</div>
+      <div class="jaw-nome">Jogador 2</div>
+      <div class="jaw-status">Aguardando...</div>
+    </div>
+  </div>
+
+  <button class="btn-iniciar" id="btn-iniciar" onclick="iniciarJogo()" disabled>
+    ▶ Iniciar Duelo
+  </button>
+</section>
+
+<!-- TELA 3: JOGO (TELÃO) -->
+<section class="tela" id="tela-jogo">
+  <div class="telaojogo-inner">
+    <div class="telao-header">
+      <div class="th-logo">🇧🇷 Geo<span>Quiz</span> Duelo</div>
+      <div class="th-questao" id="th-questao">Questão 1 de 10</div>
+      <div class="th-timer">
+        <div class="th-timer-bar"><div class="th-timer-fill" id="th-tbar" style="width:100%"></div></div>
+        <div class="th-timer-num" id="th-tnum">15</div>
+      </div>
+    </div>
+    <div class="prog-wrapper"><div class="prog-fill" id="th-prog" style="width:0%"></div></div>
+
+    <div class="telao-body">
+      <!-- Coluna esquerda: pergunta -->
+      <div class="telao-pergunta">
+        <div class="tp-tipo" id="tp-tipo">🏷️ Sigla</div>
+        <div class="tp-estado" id="tp-estado">Estado</div>
+        <div class="tp-perg"  id="tp-perg">Qual a sigla?</div>
+        <div class="tp-opcoes" id="tp-opcoes"></div>
+      </div>
+
+      <!-- Coluna direita: placar -->
+      <div class="telao-placar">
+        <div class="tplacar-titulo">⚡ Placar ao vivo</div>
+        <div id="placar-lista"></div>
+      </div>
+    </div>
+
+    <div class="telao-footer" id="telao-footer">
+      <span class="tf-icon">💡</span>
+      <span class="tf-txt" id="tf-txt"></span>
+    </div>
+  </div>
+</section>
+
+<!-- TELA 4: FIM -->
+<section class="tela" id="tela-fim">
+  <div class="fim-wrap" id="fim-wrap"></div>
+</section>
+
+<script type="module">
+import { initializeApp }  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, get, update, onValue, remove }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const app = initializeApp({
+  apiKey:"AIzaSyBZY3B9gRu_7r-Sk3VYVCrOrij-Ca6TMSs",
+  authDomain:"geoquiz-brasil.firebaseapp.com",
+  databaseURL:"https://geoquiz-brasil-default-rtdb.firebaseio.com",
+  projectId:"geoquiz-brasil",
+  storageBucket:"geoquiz-brasil.firebasestorage.app",
+  messagingSenderId:"714007487690",
+  appId:"1:714007487690:web:88323c8e6dace9511f8033"
+});
+const db = getDatabase(app);
+
+/* ── DADOS ── */
+const ESTADOS = [
+  {nome:"Acre",sigla:"AC",capital:"Rio Branco",regiao:"Norte",curio:"O Acre tem mais da metade do território coberto por floresta amazônica."},
+  {nome:"Alagoas",sigla:"AL",capital:"Maceió",regiao:"Nordeste",curio:"Alagoas possui a Lagoa Mundaú, uma das maiores lagoas costeiras do Brasil."},
+  {nome:"Amapá",sigla:"AP",capital:"Macapá",regiao:"Norte",curio:"O Amapá é cortado pela linha do Equador."},
+  {nome:"Amazonas",sigla:"AM",capital:"Manaus",regiao:"Norte",curio:"O Amazonas é maior que muitos países europeus."},
+  {nome:"Bahia",sigla:"BA",capital:"Salvador",regiao:"Nordeste",curio:"A Bahia foi a primeira capital do Brasil colonial."},
+  {nome:"Ceará",sigla:"CE",capital:"Fortaleza",regiao:"Nordeste",curio:"Fortaleza é uma das cidades mais populosas do Nordeste."},
+  {nome:"Distrito Federal",sigla:"DF",capital:"Brasília",regiao:"Centro-Oeste",curio:"Brasília foi inaugurada em 1960 e é uma das capitais mais jovens do mundo."},
+  {nome:"Espírito Santo",sigla:"ES",capital:"Vitória",regiao:"Sudeste",curio:"O Espírito Santo é o maior produtor de café do Brasil."},
+  {nome:"Goiás",sigla:"GO",capital:"Goiânia",regiao:"Centro-Oeste",curio:"Goiás abriga a Chapada dos Veadeiros, Patrimônio da Humanidade."},
+  {nome:"Maranhão",sigla:"MA",capital:"São Luís",regiao:"Nordeste",curio:"São Luís foi a única capital fundada pelos franceses no Brasil."},
+  {nome:"Mato Grosso",sigla:"MT",capital:"Cuiabá",regiao:"Centro-Oeste",curio:"Mato Grosso abriga o Pantanal, a maior planície alagável do mundo."},
+  {nome:"Mato Grosso do Sul",sigla:"MS",capital:"Campo Grande",regiao:"Centro-Oeste",curio:"Campo Grande é chamada de 'Cidade Morena' pela cor do solo."},
+  {nome:"Minas Gerais",sigla:"MG",capital:"Belo Horizonte",regiao:"Sudeste",curio:"Minas Gerais tem 853 municípios — o maior número do Brasil."},
+  {nome:"Pará",sigla:"PA",capital:"Belém",regiao:"Norte",curio:"O Pará tem a Ilha do Marajó, a maior ilha fluvial do mundo."},
+  {nome:"Paraíba",sigla:"PB",capital:"João Pessoa",regiao:"Nordeste",curio:"João Pessoa é o ponto mais oriental das Américas."},
+  {nome:"Paraná",sigla:"PR",capital:"Curitiba",regiao:"Sul",curio:"O Paraná abriga as Cataratas do Iguaçu, Maravilha da Natureza."},
+  {nome:"Pernambuco",sigla:"PE",capital:"Recife",regiao:"Nordeste",curio:"Recife é chamada de 'Veneza Brasileira' por seus rios e pontes."},
+  {nome:"Piauí",sigla:"PI",capital:"Teresina",regiao:"Nordeste",curio:"O Piauí é o único estado do Nordeste sem litoral atlântico principal."},
+  {nome:"Rio de Janeiro",sigla:"RJ",capital:"Rio de Janeiro",regiao:"Sudeste",curio:"O Rio foi capital do Brasil por 197 anos."},
+  {nome:"Rio Grande do Norte",sigla:"RN",capital:"Natal",regiao:"Nordeste",curio:"Natal tem um dos maiores campos de dunas do mundo em área urbana."},
+  {nome:"Rio Grande do Sul",sigla:"RS",capital:"Porto Alegre",regiao:"Sul",curio:"O RS tem a maior produção de uvas do Brasil."},
+  {nome:"Rondônia",sigla:"RO",capital:"Porto Velho",regiao:"Norte",curio:"Rondônia foi criada como estado apenas em 1981."},
+  {nome:"Roraima",sigla:"RR",capital:"Boa Vista",regiao:"Norte",curio:"Roraima é o estado mais ao norte do Brasil."},
+  {nome:"Santa Catarina",sigla:"SC",capital:"Florianópolis",regiao:"Sul",curio:"Florianópolis fica em uma ilha, conhecida como 'Ilha da Magia'."},
+  {nome:"São Paulo",sigla:"SP",capital:"São Paulo",regiao:"Sudeste",curio:"São Paulo é a maior cidade da América do Sul."},
+  {nome:"Sergipe",sigla:"SE",capital:"Aracaju",regiao:"Nordeste",curio:"Sergipe é o menor estado do Brasil em área territorial."},
+  {nome:"Tocantins",sigla:"TO",capital:"Palmas",regiao:"Norte",curio:"Tocantins é um dos estados mais novos, criado em 1988."},
+];
+const MODOS_CFG = {
+  sigla:  {label:"🏷️ Sigla",  perg:n=>`Qual é a <strong>sigla</strong> do estado <strong>${n}</strong>?`,   resp:e=>e.sigla},
+  capital:{label:"🏛️ Capital",perg:n=>`Qual é a <strong>capital</strong> do estado <strong>${n}</strong>?`, resp:e=>e.capital},
+  regiao: {label:"🗺️ Região", perg:n=>`Em qual <strong>região</strong> fica o estado <strong>${n}</strong>?`, resp:e=>e.regiao},
+};
+
+/* ── ESTADO ── */
+let modoAtual='sigla', salaId='', perguntas=[];
+let idxTelao=0, timerQ=null, timerObs=null, tempoQ=15;
+const TOTAL=10;
+
+function irTela(id){document.querySelectorAll('.tela').forEach(t=>t.classList.remove('ativa'));document.getElementById(id).classList.add('ativa');window.scrollTo(0,0);}
+function shuffle(a){return[...a].sort(()=>Math.random()-.5);}
+function gerarCodigo(){const l='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from({length:4},()=>l[Math.floor(Math.random()*l.length)]).join('');}
+
+window.selModo=function(el){
+  document.querySelectorAll('.s-modo').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  modoAtual=el.dataset.modo;
+};
+
+/* ── CRIAR SALA ── */
+window.criarSala=async function(){
+  salaId=gerarCodigo();
+  // Gera as 10 perguntas
+  perguntas=shuffle(ESTADOS).slice(0,TOTAL).map(estado=>{
+    const m=modoAtual==='misto'?['sigla','capital','regiao'][Math.floor(Math.random()*3)]:modoAtual;
+    return {estado,modo:m};
+  });
+  // Serializa para Firebase
+  const pergsSer=perguntas.map(p=>({estado:p.estado,modo:p.modo}));
+  await set(ref(db,`salas/${salaId}`),{
+    status:'aguardando',
+    modo:modoAtual,
+    perguntas:pergsSer,
+    criadoEm:Date.now()
+  });
+  document.getElementById('aw-codigo').textContent=salaId;
+
+  // Gera QR Code apontando para o duelo-aluno.html com código pré-preenchido
+  const urlAluno = `${location.origin}${location.pathname.replace('duelo-professor.html','duelo-aluno.html')}?codigo=${salaId}`;
+  const qrDiv = document.getElementById('qr-div');
+  qrDiv.innerHTML = ''; // limpa QR anterior
+  new QRCode(qrDiv, {
+    text: urlAluno,
+    width: 200,
+    height: 200,
+    colorDark: '#0a1f5c',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.H
+  });
+
+  irTela('tela-aguardando');
+  ouvirJogadores();
+};
+
+/* ── OUVIR JOGADORES ── */
+function ouvirJogadores(){
+  const r=ref(db,`salas/${salaId}/jogadores`);
+  onValue(r,snap=>{
+    const jogs=snap.val()||{};
+    const ids=Object.keys(jogs);
+    // Atualiza cards
+    ids.forEach((id,i)=>{
+      const card=document.getElementById(`jcard-${i}`);
+      if(!card)return;
+      const j=jogs[id];
+      card.classList.add('conectado');
+      card.querySelector('.jaw-avatar').textContent=j.nome[0].toUpperCase();
+      card.querySelector('.jaw-nome').textContent=j.nome;
+      card.querySelector('.jaw-status').textContent='✓ Conectado';
+    });
+    document.getElementById('btn-iniciar').disabled=ids.length<2;
+  });
+}
+
+/* ── INICIAR JOGO ── */
+window.iniciarJogo=async function(){
+  await update(ref(db,`salas/${salaId}`),{status:'jogando'});
+  irTela('tela-jogo');
+  idxTelao=0;
+  ouvirPlacar();
+  renderTelao();
+};
+
+/* ── RENDER TELÃO (pergunta) ── */
+function renderTelao(){
+  if(idxTelao>=perguntas.length){mostrarFimTelao();return;}
+  const {estado,modo}=perguntas[idxTelao];
+  const cfg=MODOS_CFG[modo];
+
+  document.getElementById('th-questao').textContent=`Questão ${idxTelao+1} de ${TOTAL}`;
+  document.getElementById('th-prog').style.width=(idxTelao/TOTAL*100)+'%';
+  document.getElementById('tp-tipo').innerHTML=cfg.label;
+  document.getElementById('tp-estado').textContent=estado.nome;
+  document.getElementById('tp-perg').innerHTML=cfg.perg(estado.nome);
+  document.getElementById('telao-footer').classList.remove('visivel');
+
+  // Opções
+  let pool;
+  if(modo==='regiao') pool=["Norte","Nordeste","Centro-Oeste","Sudeste","Sul"].filter(r=>r!==cfg.resp(estado));
+  else pool=shuffle(ESTADOS.filter(e=>e.sigla!==estado.sigla).map(cfg.resp));
+  const opcoes=shuffle([cfg.resp(estado),...pool.slice(0,3)]);
+  const letras=['A','B','C','D'];
+  const cont=document.getElementById('tp-opcoes');
+  cont.innerHTML='';
+  opcoes.forEach((op,i)=>{
+    cont.innerHTML+=`<div class="tp-opcao" id="tpo-${i}"><span class="tpo-l">${letras[i]}</span>${op}</div>`;
+  });
+
+  // Salva as opções no Firebase para os alunos usarem
+  // (os alunos geram as próprias opções — isso é só visual no telão)
+  iniciarTimerTelao(estado, cfg, opcoes);
+}
+
+/* ── TIMER TELÃO ── */
+function iniciarTimerTelao(estado, cfg, opcoes){
+  clearInterval(timerQ); tempoQ=15; atualizarTimerTelao();
+  timerQ=setInterval(()=>{
+    tempoQ--; atualizarTimerTelao();
+    if(tempoQ<=0){
+      clearInterval(timerQ);
+      revelarResposta(cfg.resp(estado), opcoes, estado);
+    }
+  },1000);
+}
+function atualizarTimerTelao(){
+  const pct=(tempoQ/15)*100;
+  const bar=document.getElementById('th-tbar'),num=document.getElementById('th-tnum');
+  bar.style.width=pct+'%';
+  const u=tempoQ<=5;
+  bar.className='th-timer-fill'+(u?' urg':'');
+  num.className='th-timer-num'+(u?' urg':'');
+  num.textContent=tempoQ;
+}
+function revelarResposta(correta, opcoes, estado){
+  opcoes.forEach((op,i)=>{
+    const el=document.getElementById(`tpo-${i}`);
+    if(!el)return;
+    if(op===correta) el.classList.add('certa');
+    else el.classList.add('errada');
+  });
+  // Curiosidade
+  const footer=document.getElementById('telao-footer');
+  document.getElementById('tf-txt').innerHTML=`<strong>Sabia que:</strong> ${estado.curio}`;
+  footer.classList.add('visivel');
+  // Avança após 4 segundos
+  clearTimeout(timerObs);
+  timerObs=setTimeout(()=>{idxTelao++;renderTelao();},4200);
+}
+
+/* ── OUVIR PLACAR AO VIVO ── */
+function ouvirPlacar(){
+  const r=ref(db,`salas/${salaId}/jogadores`);
+  onValue(r,snap=>{
+    const jogs=snap.val()||{};
+    renderPlacarTelao(jogs);
+    // Verificar fim
+    const vals=Object.values(jogs);
+    if(vals.length>=2 && vals.every(j=>j.finalizado)){
+      setTimeout(()=>mostrarFimTelao(jogs),1200);
+    }
+  });
+}
+
+function renderPlacarTelao(jogs){
+  const lista=document.getElementById('placar-lista');
+  const ordenados=Object.entries(jogs).sort((a,b)=>(b[1].pontos||0)-(a[1].pontos||0));
+  const maxPts=Math.max(...ordenados.map(([,j])=>j.pontos||0),1);
+  lista.innerHTML=ordenados.map(([id,j],i)=>`
+    <div class="jogador-placar-card ${i===0&&(j.pontos||0)>0?'lider':''}">
+      <div class="jpc-pos">${i+1}</div>
+      <div class="jpc-avatar">${j.nome?j.nome[0].toUpperCase():'?'}</div>
+      <div class="jpc-info">
+        <div class="jpc-nome">${j.nome||'?'}</div>
+        <div class="jpc-sub">${j.acertos||0} acertos</div>
+        <div class="jpc-barra-wrap">
+          <div class="jpc-barra"><div class="jpc-barra-fill" style="width:${((j.pontos||0)/maxPts*100)}%"></div></div>
+        </div>
+      </div>
+      <div class="jpc-pts">
+        <span class="jpc-pts-num">${j.pontos||0}</span>
+        <span class="jpc-pts-label">pontos</span>
+      </div>
+    </div>`).join('');
+}
+
+/* ── FIM ── */
+async function mostrarFimTelao(jogsParam){
+  clearInterval(timerQ); clearTimeout(timerObs);
+  await update(ref(db,`salas/${salaId}`),{status:'fim'});
+  let jogs=jogsParam;
+  if(!jogs){
+    const snap=await get(ref(db,`salas/${salaId}/jogadores`));
+    jogs=snap.val()||{};
+  }
+  const ord=Object.values(jogs).sort((a,b)=>(b.pontos||0)-(a.pontos||0));
+  const p1=ord[0]||{}, p2=ord[1]||{};
+  const empate=(p1.pontos||0)===(p2.pontos||0);
+
+  document.getElementById('fim-wrap').innerHTML=`
+    <div class="fim-trofeu">${empate?'🤝':'🏆'}</div>
+    <h1 class="fim-titulo">${empate?'Empate!':p1.nome+' venceu!'}</h1>
+    <p class="fim-sub">${empate?'Foi uma batalha muito justa!':'Parabéns pelo desempenho!'}</p>
+    <div class="fim-cards">
+      <div class="fim-card primeiro">
+        <div class="fc-medalha">${empate?'🥇':'🥇'}</div>
+        <div class="fc-nome">${p1.nome||'—'}</div>
+        <span class="fc-pts">${p1.pontos||0}</span>
+        <div class="fc-acertos">${p1.acertos||0} acertos</div>
+      </div>
+      <div class="fim-card segundo">
+        <div class="fc-medalha">🥈</div>
+        <div class="fc-nome">${p2.nome||'—'}</div>
+        <span class="fc-pts">${p2.pontos||0}</span>
+        <div class="fc-acertos">${p2.acertos||0} acertos</div>
+      </div>
+    </div>
+    <button class="btn-nova-sala" onclick="location.reload()">⚡ Nova Rodada</button><br><br>
+    <button class="btn-ow" onclick="location.href='quiz-estados-brasil.html'">← Quiz Solo</button>
+  `;
+  irTela('tela-fim');
+}
+</script>
+</body>
+</html>
